@@ -5,8 +5,6 @@
     "Min Required R Squared": 0.1,
     "Max Allowable Variability": 10.0,
     "Min Required Density Ratio": 2.0,
-    "Min Track Duration": 0,
-    "Max Track Duration": 2000000,
     "Neighbour Mode": "Free",
     "Number of Squares in Recording": 400,
     "Background plots": false
