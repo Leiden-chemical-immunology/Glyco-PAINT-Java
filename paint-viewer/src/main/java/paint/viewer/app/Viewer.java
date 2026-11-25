@@ -8,6 +8,7 @@
 package paint.viewer.app;
 
 import paint.shared.config.paintconfig.PaintConfig;
+import paint.ui.dialogs.ConfigFileCheck;
 import paint.ui.dialogs.ProjectDialog;
 import paint.ui.dialogs.ProjectDialog.DialogMode;
 import paint.shared.utils.PaintLogger;
@@ -43,6 +44,9 @@ public class Viewer {
             Path   projectPath = Path.of(lastProject);
 
             // --- Step 2: Initialise logging and configuration ---
+            if (!ConfigFileCheck.isReadable(null, projectPath, "the Viewer is not started")) {
+                return;
+            }
             PaintConfig.initialise(projectPath);
             PaintLogger.initialise(projectPath, "Viewer");
             PaintLogger.setLevel(PaintPrefs.getString("Runtime", "Log Level", "INFO"));

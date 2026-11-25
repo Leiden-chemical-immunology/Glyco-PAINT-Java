@@ -11,6 +11,8 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static paint.shared.constants.PaintFileNames.PAINT_CONFIGURATION_JSON;
 import static paint.shared.constants.PaintStringConstants.GENERATE_SQUARES;
@@ -95,5 +97,29 @@ class ConfigStoreTest {
                 "an empty config should be moved aside like any other invalid file");
         assertEquals(400, PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, -1),
                 "defaults should take over");
+    }
+
+    @Test
+    @DisplayName("findProblem reports an invalid config file and leaves it untouched")
+    void findProblemReportsInvalidConfigWithoutTouchingIt(@TempDir Path projectDir) throws IOException {
+        String broken = "{ \"TrackMate\": { \"Edge Track Exclusion\": \"All\", } }";  // trailing comma
+        Files.write(configIn(projectDir), broken.getBytes(StandardCharsets.UTF_8));
+
+        assertNotNull(PaintConfig.findProblem(projectDir), "an invalid config must be reported");
+
+        assertEquals(broken,
+                new String(Files.readAllBytes(configIn(projectDir)), StandardCharsets.UTF_8),
+                "checking must not change the file");
+        assertFalse(Files.exists(backupIn(projectDir)), "checking must not move the file aside");
+    }
+
+    @Test
+    @DisplayName("findProblem reports nothing for a valid or a missing config file")
+    void findProblemAcceptsValidAndMissingConfig(@TempDir Path projectDir) throws IOException {
+        assertNull(PaintConfig.findProblem(projectDir), "a missing config is created on loading, not a problem");
+
+        Files.write(configIn(projectDir),
+                "{ \"TrackMate\": { \"Edge Track Exclusion\": \"All\" } }".getBytes(StandardCharsets.UTF_8));
+        assertNull(PaintConfig.findProblem(projectDir));
     }
 }

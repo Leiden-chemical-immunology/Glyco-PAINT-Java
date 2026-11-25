@@ -13,6 +13,7 @@ import org.scijava.plugin.Plugin;
 import paint.generatesquares.app.GenerateSquaresHeadless;
 import paint.shared.config.TrackMateConfig;
 import paint.shared.config.paintconfig.PaintConfig;
+import paint.ui.dialogs.ConfigFileCheck;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.utils.PaintPrefs;
 import paint.shared.utils.JarInfoLogger;
@@ -76,6 +77,9 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
         // ---------------------------------------------------------------------
         Path projectPath = getValidProjectPath();
         if (projectPath == null) {
+            return;
+        }
+        if (!ConfigFileCheck.isReadable(null, projectPath, "TrackMate is not started")) {
             return;
         }
 

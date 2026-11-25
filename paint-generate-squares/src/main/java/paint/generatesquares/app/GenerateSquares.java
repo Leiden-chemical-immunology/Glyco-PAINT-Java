@@ -8,6 +8,7 @@
 package paint.generatesquares.app;
 
 import paint.shared.config.paintconfig.PaintConfig;
+import paint.ui.dialogs.ConfigFileCheck;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.objects.Project;
 import paint.shared.utils.*;
@@ -59,6 +60,9 @@ public class GenerateSquares {
                 // --- Step 1: Determine the last used valid project directory ---
                 Path projectPath = getValidProjectPath();
                 if (projectPath == null) {
+                    return;
+                }
+                if (!ConfigFileCheck.isReadable(null, projectPath, "Generate Squares is not started")) {
                     return;
                 }
 

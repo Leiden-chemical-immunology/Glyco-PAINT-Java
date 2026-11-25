@@ -12,6 +12,9 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import paint.shared.utils.PaintLogger;
 
+import paint.shared.validate.JsonValidator;
+
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static paint.shared.constants.PaintFileNames.PAINT_CONFIGURATION_JSON;
@@ -87,6 +90,27 @@ public class PaintConfig {
                                   INSTANCE.path, expected);
             }
         }
+    }
+
+    /**
+     * Checks whether the project's {@code Paint Configuration.json} can be read, without
+     * loading it and without changing anything on disk.
+     * <p>
+     * Meant to be called before {@link #reinitialise(Path)} at the start of a run: loading an
+     * unreadable file moves it aside and continues on default values, which a run must not
+     * do unnoticed.
+     *
+     * @param projectPath the project root
+     * @return {@code null} if the file is valid JSON, or does not exist (it is then created
+     *         with defaults on loading); otherwise the failed validation, with what is wrong
+     */
+    public static JsonValidator.Result findProblem(Path projectPath) {
+        Path configPath = projectPath.resolve(PAINT_CONFIGURATION_JSON);
+        if (!Files.exists(configPath)) {
+            return null;
+        }
+        JsonValidator.Result result = JsonValidator.validate(configPath);
+        return result.valid ? null : result;
     }
 
     /** Force reinitialisation to a new project root. */

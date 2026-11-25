@@ -10,6 +10,7 @@ package paint.ui.dialogs.project;
 import paint.shared.config.paintconfig.PaintConfig;
 import paint.shared.utils.PaintLogger;
 import paint.shared.utils.PaintPrefs;
+import paint.ui.dialogs.ConfigFileCheck;
 
 import javax.swing.*;
 
@@ -137,6 +138,17 @@ public class ProjectDialogController {
                 return;
             }
         }
+
+        // A run starts here. Read Paint Configuration.json again, for the project now shown:
+        // it may have been edited by hand since it was loaded, or the project may have
+        // changed. What the dialog itself holds is written on top of it below and in
+        // ProjectDialog.buildProject, so for those values the dialog wins.
+        // A file that cannot be read stops the run: loading it would move it aside and
+        // continue on default values.
+        if (!ConfigFileCheck.isReadable(dialog, getProjectPath.get(), "the run is not started")) {
+            return;
+        }
+        PaintConfig.reinitialise(getProjectPath.get());
 
         PaintLogger.debugf("ProjectDialogController.handleOK - project path: %s", paths.projectRootText());
         PaintLogger.debugf("ProjectDialogController.handleOK - images  path: %s", paths.imagesRootText());

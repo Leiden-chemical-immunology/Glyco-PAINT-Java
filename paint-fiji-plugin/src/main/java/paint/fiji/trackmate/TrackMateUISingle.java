@@ -11,11 +11,13 @@ import org.scijava.command.Command;
 import org.scijava.plugin.Plugin;
 import paint.shared.config.TrackMateConfig;
 import paint.shared.config.paintconfig.PaintConfig;
+import paint.ui.dialogs.ConfigFileCheck;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.io.MainIOInterface;
 import paint.shared.objects.ExperimentInfo;
 import paint.shared.objects.Project;
 import paint.shared.utils.*;
+import paint.shared.validate.JsonValidator;
 
 import javax.swing.*;
 import java.awt.*;
@@ -78,6 +80,9 @@ public class TrackMateUISingle implements Command {
         // ---------------------------------------------------------------------
         Path projectPath = getValidProjectPath();
         if (projectPath == null) {
+            return;
+        }
+        if (!ConfigFileCheck.isReadable(null, projectPath, "TrackMate is not started")) {
             return;
         }
 
@@ -187,10 +192,6 @@ public class TrackMateUISingle implements Command {
         lastThreshold     = initialThreshold;
 
         PaintLogger.infof(trackMateConfig.toString());
-        PaintLogger.infof("Edge tracks: %s.", trackMateConfig.getEdgeTrackExclusion().description());
-        PaintLogger.infof("Tracking: %s.", trackMateConfig.isDeterministicTracking()
-                ? "deterministic (single thread, reproducible)"
-                : "multithreaded (not deterministic)");
 
         SwingUtilities.invokeLater(() -> {
             Window owner = projDialog.getDialog();
@@ -213,7 +214,6 @@ public class TrackMateUISingle implements Command {
                             infos,
                             experimentPath,
                             imagePath,
-                            trackMateConfig,
                             projDialog
                     ),
                     (recName, threshold) -> handleSave(
@@ -240,13 +240,31 @@ public class TrackMateUISingle implements Command {
             List<ExperimentInfo> infos,
             Path                 experimentPath,
             Path                 imagePath,
-            TrackMateConfig      trackMateConfig,
             ProjectDialog        projDialog) throws Exception {
 
         ExperimentInfo experimentInfoRecord = findExperimentInfoByRecording(infos, recName);
         if (experimentInfoRecord == null) {
             throw new IllegalArgumentException("Selected recording not found in ExperimentInfo.csv: " + recName);
         }
+
+        // Each Calculate is a run. Read Paint Configuration.json again, so that a value edited
+        // by hand since the previous run is used. A file that cannot be read stops the run:
+        // loading it would move it aside and continue on default values.
+        final JsonValidator.Result configProblem = PaintConfig.findProblem(experimentPath.getParent());
+        if (configProblem != null) {
+            PaintLogger.errorf("Paint Configuration.json cannot be read, the run is not started:%n%s",
+                               configProblem.error);
+            throw new IllegalStateException(configProblem.line > 0
+                    ? "Paint Configuration.json has a typing error at or just before line "
+                            + configProblem.line + ". Correct the file and try again."
+                    : "Paint Configuration.json cannot be read. Correct the file and try again.");
+        }
+        PaintConfig.reinitialise(experimentPath.getParent());
+        final TrackMateConfig trackMateConfig = new TrackMateConfig();
+        PaintLogger.infof("Edge tracks: %s.", trackMateConfig.getEdgeTrackExclusion().description());
+        PaintLogger.infof("Tracking: %s.", trackMateConfig.isDeterministicTracking()
+                ? "deterministic (single thread, reproducible)"
+                : "multithreaded (not deterministic)");
 
         running = true;
         // Log the recording the user actually selected. This used to log infos.get(0), i.e. the

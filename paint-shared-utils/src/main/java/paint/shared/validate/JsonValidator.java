@@ -47,22 +47,38 @@ public final class JsonValidator {
     public static final class Result {
         /** True if the JSON is syntactically valid. */
         public final boolean valid;
-        /** The error message if validation failed, otherwise null. */
+        /** The error message if validation failed, otherwise null. Technical; meant for the log. */
         public final String error;
+        /** The 1-based line the parser stopped at, or 0 if the failure is not tied to a line. */
+        public final int    line;
+        /** The text of that line, or null if the failure is not tied to a line. */
+        public final String lineText;
 
-        private Result(boolean valid, String error) {
-            this.valid = valid;
-            this.error = error;
+        private Result(boolean valid, String error, int line, String lineText) {
+            this.valid    = valid;
+            this.error    = error;
+            this.line     = line;
+            this.lineText = lineText;
         }
 
         /** @return a successful validation result */
-        public static Result ok()   { return new Result(true, null); }
+        public static Result ok()   { return new Result(true, null, 0, null); }
 
         /**
          * @param error the error message
-         * @return a failed validation result
+         * @return a failed validation result that is not tied to a line
          */
-        public static Result fail(String error) { return new Result(false, error); }
+        public static Result fail(String error) { return new Result(false, error, 0, null); }
+
+        /**
+         * @param error    the error message
+         * @param line     the 1-based line the parser stopped at
+         * @param lineText the text of that line
+         * @return a failed validation result for a syntax error
+         */
+        public static Result fail(String error, int line, String lineText) {
+            return new Result(false, error, line, lineText);
+        }
     }
 
     /**
@@ -92,7 +108,8 @@ public final class JsonValidator {
             }
             return Result.ok();
         } catch (MalformedJsonException | com.google.gson.JsonSyntaxException ex) {
-            return Result.fail(buildErrorMessage(ex.getMessage(), content, jsonPath));
+            int line = extractInt(ex.getMessage(), "line ", " ");
+            return Result.fail(buildErrorMessage(ex.getMessage(), content, jsonPath), line, lineAt(content, line));
         } catch (Exception ex) {
             return Result.fail("Unexpected error while validating: " + ex.getMessage());
         }
@@ -146,6 +163,12 @@ public final class JsonValidator {
                 "     | " +
                 spaces(Math.max(0, errCol - 1)) +
                 "^";
+    }
+
+    /** The text of the given 1-based line, or null if there is no such line. */
+    private static String lineAt(String content, int line) {
+        String[] lines = content.split("\\R", -1);
+        return (line >= 1 && line <= lines.length) ? lines[line - 1] : null;
     }
 
     private static String spaces(int n) {
