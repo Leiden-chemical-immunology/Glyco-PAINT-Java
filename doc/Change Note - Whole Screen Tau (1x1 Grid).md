@@ -120,5 +120,6 @@ the values in the attribute list and the popup.
 - **Square Control dialog in the Viewer.** Its variability slider cannot represent 1.0E9 and sits
   at its maximum for a 1x1 recording. Pressing Apply there sets variability to that maximum.
   With a single square this makes little difference. Not changed.
-- **Edge tracks.** Tracks present in the first or last frame are excluded by the Fiji plugin
-  (`Exclude Edge Tracks`, default on), so they are not part of the whole-screen Tau either.
+- **Edge tracks.** Tracks that the Fiji plugin eliminates (`Edge Track Exclusion`, default
+  `"None"`; see `Change Note - Exclude Edge Tracks.md`, section 7) are not part of the
+  whole-screen Tau either.

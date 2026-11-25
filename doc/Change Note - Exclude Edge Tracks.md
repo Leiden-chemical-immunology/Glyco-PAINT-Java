@@ -1,6 +1,7 @@
 # Change Note: Exclude tracks that touch the first or last frame
 
-Status: **implemented: option A, variant A2** (see section 6).
+Status: **implemented: option A, variant A2** (see section 6). The on/off setting was replaced
+by a setting with three values on 2026-11-25 (see section 7), which also changed the default.
 Date: 2026-11-04
 
 ## 1. Why
@@ -220,3 +221,44 @@ columns. For old files the frame values are left empty.
 
 Existing experiments get the correction only after TrackMate has been run on them again.
 
+## 7. Update 2026-11-25: three values instead of on/off
+
+The boolean `Exclude Edge Tracks` is replaced by `Edge Track Exclusion` in the `"TrackMate"`
+section of `Paint Configuration.json`. Sections 1 to 6 describe the situation before this
+update; where they differ, this section applies.
+
+| Value | Effect |
+|---|---|
+| `"None"` | No track is eliminated. **This is the default**, also when the key is absent. |
+| `"All"` | Every track present in the first or the last analysed frame is eliminated (the former `true`). |
+| `"All Except Full Length"` | As `"All"`, but a track present in both the first and the last frame is kept. |
+
+- **Default changed.** It was "eliminate" (`true`); it is now `"None"`.
+- **Full-length tracks.** A track present in both the first and the last frame lasted at least
+  the whole recording. Its real duration is still unknown, but with `"All Except Full Length"`
+  it is kept, with the recording length as its duration.
+- **Invalid value.** A value that is not one of the three gives an error message that lists
+  the valid values, and `"None"` is applied.
+- **Old files.** When a project is opened, a remaining `Exclude Edge Tracks` is converted:
+  `true` becomes `"All"`, `false` becomes `"None"`, and the old key is removed
+  (`DefaultConfigLoader.migrateLegacyKeys`). Note that `true` was written automatically into
+  every configuration file opened since 2026-11-04, so such a file keeps `"All"`.
+- **Code.** The three values are the enum `EdgeTrackExclusion` in `paint-shared-utils`, which
+  also decides per track (`eliminates(inFirstFrame, inLastFrame)`). `TrackMateConfig` returns it
+  (`getEdgeTrackExclusion()`), and `excludeEdgeTracks(model, firstFrame, lastFrame, mode)` in
+  `RunTrackMateOnRecording` applies it.
+- **Logging.** Once per experiment (and in single mode), after the "Processing ..." line:
+  `Edge tracks: none eliminated.`, `Edge tracks: all eliminated (present in first or last
+  frame).` or `Edge tracks: eliminated, except tracks present in both first and last frame.`
+  The per-recording track detection line now only gives the number of tracks that remain,
+  `(14583 tracks detected)`; the edge track and linking modes are no longer repeated there.
+  Below it, a line per recording gives the edge tracks found, in every mode and counted before
+  any are hidden, and how many were dismissed, for example
+  `TrackMate - edge tracks:     120 at start only, 140 at end only, 8 full length, 260 dismissed`.
+  The three counts do not overlap. Only with `"All"` is the number dismissed their sum; with
+  `"All Except Full Length"` it is start plus end, and with `"None"` it is 0.
+- **Tests.** `ExcludeEdgeTracksTest` covers the three modes. `PaintConfigEdgeTrackExclusionTest`
+  in `paint-shared-utils` covers the default, the three values, an invalid value and the
+  conversion of the old key. The TrackMate reference configuration uses `"All"`, so the stored
+  reference is unchanged.
+- User Manual / help text: not yet updated.
