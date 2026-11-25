@@ -26,6 +26,7 @@ import ij.ImagePlus;
 import ij.io.FileSaver;
 import loci.common.DebugTools;
 import paint.fiji.tracks.TrackDataExporter;
+import paint.shared.config.EdgeTrackExclusion;
 import paint.shared.config.TrackMateConfig;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.objects.ExperimentInfo;
@@ -434,19 +435,19 @@ public class RunTrackMateOnRecording {
 
         // Edge tracks: present in the first or last analysed frame, so their real duration
         // is unknown. Hidden tracks are skipped by the overlay, the count and the tracks CSV.
-        String edgeTracksString;
-        if (trackMateConfig.isExcludeEdgeTracks()) {
-            int numberOfEdgeTracks = excludeEdgeTracks(model, settings.tstart, settings.tend);
-            edgeTracksString = numberOfEdgeTracks + " edge tracks dismissed";
-        } else {
-            edgeTracksString = "edge tracks kept";
-        }
+        EdgeTrackExclusion edgeTrackExclusion = trackMateConfig.getEdgeTrackExclusion();
+        EdgeTrackCounts    edgeTrackCounts    = excludeEdgeTracks(model, settings.tstart, settings.tend,
+                                                                  edgeTrackExclusion);
 
+        // The tracks that remain; the edge track mode and the linking mode are logged once
+        // per experiment, so they are not repeated here.
         int numberOfFilteredTracks = model.getTrackModel().nTracks(true);
-        String linkingMode          = trackMateConfig.isDeterministicTracking() ? "deterministic" : "multithreaded";
-        String numberOfTracksString = " (" + numberOfFilteredTracks + " tracks detected, "
-                + edgeTracksString + ", " + linkingMode + ") ";
-        PaintLogger.raw(numberOfTracksString);
+        PaintLogger.raw(" (" + numberOfFilteredTracks + " tracks detected) ");
+        PaintLogger.raw("\n                       TrackMate - edge tracks:     "
+                + edgeTrackCounts.atStartOnly() + " at start only, "
+                + edgeTrackCounts.atEndOnly()   + " at end only, "
+                + edgeTrackCounts.fullLength()  + " full length, "
+                + edgeTrackCounts.dismissed()   + " dismissed ");
 
         return trackmate;
     }
@@ -490,21 +491,38 @@ public class RunTrackMateOnRecording {
     }
 
     /**
-     * Hides the tracks that are present in the first or the last analysed frame.
+     * The edge tracks of a recording, counted before any are hidden. The three kinds do not
+     * overlap: a full-length track is counted only as such.
+     *
+     * @param atStartOnly present in the first analysed frame, not in the last
+     * @param atEndOnly   present in the last analysed frame, not in the first
+     * @param fullLength  present in both the first and the last analysed frame
+     * @param dismissed   how many of these were hidden under the mode applied
+     */
+    record EdgeTrackCounts(int atStartOnly, int atEndOnly, int fullLength, int dismissed) {}
+
+    /**
+     * Counts the edge tracks and hides those that the given mode eliminates.
      * <p>
-     * The real duration of such a track is unknown: it may have started before the recording
-     * began, or continued after it ended. Only tracks that are visible, i.e. that passed
-     * TrackMate's track filters, are considered. Hidden tracks are skipped by the overlay,
-     * by {@code nTracks(true)} and by the tracks CSV ({@code visibleOnly = true}).
+     * An edge track is present in the first or the last analysed frame. Its real duration is
+     * unknown: it may have started before the recording began, or continued after it ended.
+     * Which of them are hidden is decided by {@link EdgeTrackExclusion#eliminates}. Only
+     * tracks that are visible, i.e. that passed TrackMate's track filters, are considered.
+     * Hidden tracks are skipped by the overlay, by {@code nTracks(true)} and by the tracks
+     * CSV ({@code visibleOnly = true}).
      *
      * @param model      the TrackMate model after tracking
      * @param firstFrame the first analysed frame, 0-based ({@code settings.tstart})
      * @param lastFrame  the last analysed frame, 0-based ({@code settings.tend})
-     * @return the number of tracks hidden
+     * @param mode       which edge tracks to eliminate
+     * @return the edge track counts, including the number of tracks hidden
      */
-    static int excludeEdgeTracks(Model model, int firstFrame, int lastFrame) {
-        TrackModel    trackModel = model.getTrackModel();
-        List<Integer> edgeTracks = new ArrayList<>();
+    static EdgeTrackCounts excludeEdgeTracks(Model model, int firstFrame, int lastFrame, EdgeTrackExclusion mode) {
+        TrackModel    trackModel  = model.getTrackModel();
+        List<Integer> edgeTracks  = new ArrayList<>();
+        int           atStartOnly = 0;
+        int           atEndOnly   = 0;
+        int           fullLength  = 0;
 
         for (Integer trackId : trackModel.trackIDs(true)) {
             int start = Integer.MAX_VALUE;
@@ -514,7 +532,16 @@ public class RunTrackMateOnRecording {
                 start = Math.min(start, frame);
                 end   = Math.max(end, frame);
             }
-            if (start <= firstFrame || end >= lastFrame) {
+            boolean inFirstFrame = start <= firstFrame;
+            boolean inLastFrame  = end >= lastFrame;
+            if (inFirstFrame && inLastFrame) {
+                fullLength++;
+            } else if (inFirstFrame) {
+                atStartOnly++;
+            } else if (inLastFrame) {
+                atEndOnly++;
+            }
+            if (mode.eliminates(inFirstFrame, inLastFrame)) {
                 edgeTracks.add(trackId);
             }
         }
@@ -527,7 +554,7 @@ public class RunTrackMateOnRecording {
         } finally {
             model.endUpdate();
         }
-        return edgeTracks.size();
+        return new EdgeTrackCounts(atStartOnly, atEndOnly, fullLength, edgeTracks.size());
     }
 
     /**

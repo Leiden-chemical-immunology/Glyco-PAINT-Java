@@ -9,6 +9,7 @@ package paint.shared.config.paintconfig;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import paint.shared.config.EdgeTrackExclusion;
 
 import java.util.Map;
 
@@ -70,7 +71,7 @@ class DefaultConfigLoader {
         trackMate.addProperty(MERGING_MAX_DISTANCE,     15.0);
         trackMate.addProperty(RUN_GENERATE_SQUARES_AFTER, false);
         trackMate.addProperty(DETERMINISTIC_TRACKING,   false);
-        trackMate.addProperty(EXCLUDE_EDGE_TRACKS,      true);
+        trackMate.addProperty(EDGE_TRACK_EXCLUSION,     EdgeTrackExclusion.NONE.label());
         root.add(TRACKMATE, trackMate);
 
         return root;
@@ -115,6 +116,40 @@ class DefaultConfigLoader {
             }
         }
         return changed;
+    }
+
+    /** The boolean key that {@code Edge Track Exclusion} replaced. */
+    private static final String LEGACY_EXCLUDE_EDGE_TRACKS = "Exclude Edge Tracks";
+
+    /**
+     * Converts the former boolean {@code Exclude Edge Tracks} to {@code Edge Track Exclusion}:
+     * {@code true} becomes {@code "All"}, {@code false} becomes {@code "None"}. The old key is
+     * removed. An {@code Edge Track Exclusion} that is already present is left as it is.
+     *
+     * @param store the configuration store to convert
+     * @return true if anything was changed (the caller should then persist)
+     */
+    static boolean migrateLegacyKeys(ConfigStore store) {
+        JsonObject trackMate = findSectionIgnoreCase(store.root(), TRACKMATE);
+        if (trackMate == null) {
+            return false;
+        }
+        String legacyKey = null;
+        for (String k : trackMate.keySet()) {
+            if (k.equalsIgnoreCase(LEGACY_EXCLUDE_EDGE_TRACKS)) {
+                legacyKey = k;
+            }
+        }
+        if (legacyKey == null) {
+            return false;
+        }
+        JsonElement legacyValue = trackMate.remove(legacyKey);
+        if (!hasKeyIgnoreCase(trackMate, EDGE_TRACK_EXCLUSION)
+                && legacyValue.isJsonPrimitive() && legacyValue.getAsJsonPrimitive().isBoolean()) {
+            EdgeTrackExclusion mode = legacyValue.getAsBoolean() ? EdgeTrackExclusion.ALL : EdgeTrackExclusion.NONE;
+            trackMate.addProperty(EDGE_TRACK_EXCLUSION, mode.label());
+        }
+        return true;
     }
 
     private static JsonObject findSectionIgnoreCase(JsonObject root, String name) {

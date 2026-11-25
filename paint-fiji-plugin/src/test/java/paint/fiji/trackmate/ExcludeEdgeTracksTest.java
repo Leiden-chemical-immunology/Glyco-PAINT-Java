@@ -10,16 +10,15 @@ package paint.fiji.trackmate;
 import fiji.plugin.trackmate.Model;
 import fiji.plugin.trackmate.Spot;
 import org.junit.jupiter.api.Test;
-
-import java.util.Set;
+import paint.shared.config.EdgeTrackExclusion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests {@link RunTrackMateOnRecording#excludeEdgeTracks(Model, int, int)} on a small model
- * built by hand, with frames 0..9.
+ * Tests {@link RunTrackMateOnRecording#excludeEdgeTracks(Model, int, int, EdgeTrackExclusion)}
+ * on a small model built by hand, with frames 0..9, for each of the three modes.
  */
 class ExcludeEdgeTracksTest {
 
@@ -49,30 +48,81 @@ class ExcludeEdgeTracksTest {
         return model.getTrackModel().trackIDOf(spot);
     }
 
+    /** Five tracks: two touching one edge, one spanning the whole recording, two inside. */
+    private static final class Tracks {
+        final Model model = new Model();
+        final Spot  startsAtFirst;
+        final Spot  endsAtLast;
+        final Spot  spansAll;
+        final Spot  inside;
+        final Spot  shortInside;
+
+        Tracks() {
+            model.beginUpdate();
+            startsAtFirst = addTrack(model, 1.0, 0, 4);   // in frame 0
+            endsAtLast    = addTrack(model, 2.0, 5, 9);   // in frame 9
+            spansAll      = addTrack(model, 3.0, 0, 9);   // in both
+            inside        = addTrack(model, 4.0, 1, 8);   // neither
+            shortInside   = addTrack(model, 5.0, 3, 4);   // neither
+            model.endUpdate();
+        }
+
+        boolean isVisible(Spot firstSpotOfTrack) {
+            return model.getTrackModel().trackIDs(true).contains(trackIdOf(model, firstSpotOfTrack));
+        }
+    }
+
     @Test
-    void hidesTracksTouchingFirstOrLastFrameOnly() {
-        Model model = new Model();
-        model.beginUpdate();
-        Spot startsAtFirst = addTrack(model, 1.0, 0, 4);   // in frame 0
-        Spot endsAtLast    = addTrack(model, 2.0, 5, 9);   // in frame 9
-        Spot spansAll      = addTrack(model, 3.0, 0, 9);   // in both
-        Spot inside        = addTrack(model, 4.0, 1, 8);   // neither
-        Spot shortInside   = addTrack(model, 5.0, 3, 4);   // neither
-        model.endUpdate();
+    void allHidesEveryTrackTouchingFirstOrLastFrame() {
+        Tracks tracks = new Tracks();
+        assertEquals(5, tracks.model.getTrackModel().nTracks(true));
 
-        assertEquals(5, model.getTrackModel().nTracks(true));
+        RunTrackMateOnRecording.EdgeTrackCounts counts = RunTrackMateOnRecording.excludeEdgeTracks(
+                tracks.model, FIRST_FRAME, LAST_FRAME, EdgeTrackExclusion.ALL);
 
-        int hidden = RunTrackMateOnRecording.excludeEdgeTracks(model, FIRST_FRAME, LAST_FRAME);
+        assertEquals(3, counts.dismissed());
+        assertEquals(1, counts.atStartOnly());
+        assertEquals(1, counts.atEndOnly());
+        assertEquals(1, counts.fullLength());
+        assertEquals(2, tracks.model.getTrackModel().nTracks(true));
+        assertFalse(tracks.isVisible(tracks.startsAtFirst));
+        assertFalse(tracks.isVisible(tracks.endsAtLast));
+        assertFalse(tracks.isVisible(tracks.spansAll));
+        assertTrue(tracks.isVisible(tracks.inside));
+        assertTrue(tracks.isVisible(tracks.shortInside));
+    }
 
-        assertEquals(3, hidden);
-        assertEquals(2, model.getTrackModel().nTracks(true));
+    @Test
+    void allExceptFullLengthKeepsTheTrackPresentInBothFirstAndLastFrame() {
+        Tracks tracks = new Tracks();
 
-        Set<Integer> visible = model.getTrackModel().trackIDs(true);
-        assertFalse(visible.contains(trackIdOf(model, startsAtFirst)));
-        assertFalse(visible.contains(trackIdOf(model, endsAtLast)));
-        assertFalse(visible.contains(trackIdOf(model, spansAll)));
-        assertTrue(visible.contains(trackIdOf(model, inside)));
-        assertTrue(visible.contains(trackIdOf(model, shortInside)));
+        RunTrackMateOnRecording.EdgeTrackCounts counts = RunTrackMateOnRecording.excludeEdgeTracks(
+                tracks.model, FIRST_FRAME, LAST_FRAME, EdgeTrackExclusion.ALL_EXCEPT_FULL_LENGTH);
+
+        assertEquals(2, counts.dismissed());
+        assertEquals(1, counts.atStartOnly());
+        assertEquals(1, counts.atEndOnly());
+        assertEquals(1, counts.fullLength());
+        assertEquals(3, tracks.model.getTrackModel().nTracks(true));
+        assertFalse(tracks.isVisible(tracks.startsAtFirst));
+        assertFalse(tracks.isVisible(tracks.endsAtLast));
+        assertTrue(tracks.isVisible(tracks.spansAll));
+        assertTrue(tracks.isVisible(tracks.inside));
+        assertTrue(tracks.isVisible(tracks.shortInside));
+    }
+
+    @Test
+    void noneHidesNothing() {
+        Tracks tracks = new Tracks();
+
+        RunTrackMateOnRecording.EdgeTrackCounts counts = RunTrackMateOnRecording.excludeEdgeTracks(
+                tracks.model, FIRST_FRAME, LAST_FRAME, EdgeTrackExclusion.NONE);
+
+        assertEquals(0, counts.dismissed());
+        assertEquals(1, counts.atStartOnly());
+        assertEquals(1, counts.atEndOnly());
+        assertEquals(1, counts.fullLength());
+        assertEquals(5, tracks.model.getTrackModel().nTracks(true));
     }
 
     @Test
@@ -88,9 +138,10 @@ class ExcludeEdgeTracksTest {
         model.setTrackVisibility(trackIdOf(model, edge), false);
         model.endUpdate();
 
-        int hidden = RunTrackMateOnRecording.excludeEdgeTracks(model, FIRST_FRAME, LAST_FRAME);
+        RunTrackMateOnRecording.EdgeTrackCounts counts = RunTrackMateOnRecording.excludeEdgeTracks(
+                model, FIRST_FRAME, LAST_FRAME, EdgeTrackExclusion.ALL);
 
-        assertEquals(0, hidden);
+        assertEquals(0, counts.dismissed());
         assertEquals(1, model.getTrackModel().nTracks(true));
     }
 
@@ -102,7 +153,8 @@ class ExcludeEdgeTracksTest {
         addTrack(model, 2.0, 2, 3);
         model.endUpdate();
 
-        assertEquals(0, RunTrackMateOnRecording.excludeEdgeTracks(model, FIRST_FRAME, LAST_FRAME));
+        assertEquals(new RunTrackMateOnRecording.EdgeTrackCounts(0, 0, 0, 0),
+                RunTrackMateOnRecording.excludeEdgeTracks(model, FIRST_FRAME, LAST_FRAME, EdgeTrackExclusion.ALL));
         assertEquals(2, model.getTrackModel().nTracks(true));
     }
 }

@@ -194,6 +194,10 @@ public class RunTrackMateOnExperiment extends RunTrackMateOnRecording {
                           numberRecordingsToProcess == 1 ? "" : "s",
                           experimentName,
                           projectName);
+        PaintLogger.infof("Edge tracks: %s.", trackMateConfig.getEdgeTrackExclusion().description());
+        PaintLogger.infof("Tracking: %s.", trackMateConfig.isDeterministicTracking()
+                ? "deterministic (single thread, reproducible)"
+                : "multithreaded (not deterministic)");
         PaintLogger.blankline();
 
         // ---------------------------------------------------------------------

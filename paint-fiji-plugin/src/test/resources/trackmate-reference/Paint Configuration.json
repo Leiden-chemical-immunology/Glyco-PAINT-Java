@@ -19,6 +19,6 @@
     "MERGING_MAX_DISTANCE": 15.0,
     "Run Generate Squares After": false,
     "Deterministic Tracking": true,
-    "Exclude Edge Tracks": true
+    "Edge Track Exclusion": "All"
   }
 }

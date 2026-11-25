@@ -187,6 +187,10 @@ public class TrackMateUISingle implements Command {
         lastThreshold     = initialThreshold;
 
         PaintLogger.infof(trackMateConfig.toString());
+        PaintLogger.infof("Edge tracks: %s.", trackMateConfig.getEdgeTrackExclusion().description());
+        PaintLogger.infof("Tracking: %s.", trackMateConfig.isDeterministicTracking()
+                ? "deterministic (single thread, reproducible)"
+                : "multithreaded (not deterministic)");
 
         SwingUtilities.invokeLater(() -> {
             Window owner = projDialog.getDialog();

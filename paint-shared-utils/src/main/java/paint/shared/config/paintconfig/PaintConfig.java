@@ -71,7 +71,11 @@ public class PaintConfig {
                     // Defensive: an existing config file may pre-date a key or be
                     // missing one. Add any absent default (existing values are kept)
                     // and persist once, so the file is always complete.
-                    if (DefaultConfigLoader.backfillMissing(INSTANCE.store)) {
+                    // Keys that were replaced are converted first, so that the backfill
+                    // does not add the new key with its default beside the old one.
+                    boolean migrated   = DefaultConfigLoader.migrateLegacyKeys(INSTANCE.store);
+                    boolean backfilled = DefaultConfigLoader.backfillMissing(INSTANCE.store);
+                    if (migrated || backfilled) {
                         INSTANCE.store.save();
                     }
                 }

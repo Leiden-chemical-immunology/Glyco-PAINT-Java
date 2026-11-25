@@ -8,6 +8,7 @@
 package paint.shared.config;
 
 import paint.shared.config.paintconfig.PaintConfig;
+import paint.shared.utils.PaintLogger;
 
 //import java.io.IOException;
 //import java.nio.charset.StandardCharsets;
@@ -62,7 +63,7 @@ public class TrackMateConfig {
     private final double  mergingMaxDistance;
     private final boolean runGenerateSquaresAfter;
     private final boolean deterministicTracking;
-    private final boolean excludeEdgeTracks;
+    private final EdgeTrackExclusion edgeTrackExclusion;
 
     /**
      * Constructs a configuration object for TrackMate using the parameters provided
@@ -91,7 +92,24 @@ public class TrackMateConfig {
         this.mergingMaxDistance           = PaintConfig.getDouble(  TRACKMATE, MERGING_MAX_DISTANCE,           15.0);
         this.runGenerateSquaresAfter      = PaintConfig.getBoolean( TRACKMATE, RUN_GENERATE_SQUARES_AFTER,     false);
         this.deterministicTracking        = PaintConfig.getBoolean( TRACKMATE, DETERMINISTIC_TRACKING,         false);
-        this.excludeEdgeTracks            = PaintConfig.getBoolean( TRACKMATE, EXCLUDE_EDGE_TRACKS,            true);
+        this.edgeTrackExclusion           = readEdgeTrackExclusion();
+    }
+
+    /**
+     * Reads {@code Edge Track Exclusion}. A missing key gives {@link EdgeTrackExclusion#NONE};
+     * so does a value that is not one of the three labels, with an error message that lists them.
+     */
+    private static EdgeTrackExclusion readEdgeTrackExclusion() {
+        EdgeTrackExclusion defaultMode = EdgeTrackExclusion.NONE;
+        String             configured  = PaintConfig.getString(TRACKMATE, EDGE_TRACK_EXCLUSION, defaultMode.label());
+        EdgeTrackExclusion mode        = EdgeTrackExclusion.fromLabel(configured);
+        if (mode == null) {
+            PaintLogger.errorf("Invalid '%s' value '%s'. Valid values are %s. '%s' is applied.",
+                               EDGE_TRACK_EXCLUSION, configured, EdgeTrackExclusion.validLabels(),
+                               defaultMode.label());
+            return defaultMode;
+        }
+        return mode;
     }
 
 
@@ -238,18 +256,17 @@ public class TrackMateConfig {
     }
 
     /**
-     * Whether tracks present in the first or the last analysed frame are excluded.
+     * Which tracks present in the first or the last analysed frame are eliminated.
      * <p>
      * For such a track the real duration is unknown: it may have started before the
      * recording began, or continued after it ended. Its measured duration is only a lower
-     * bound, which would bias durations, and therefore Tau, towards shorter values.
-     * Excluded tracks are not written to the tracks file and are not counted or drawn.
-     * See {@code doc/Change Note - Exclude Edge Tracks.md}.
+     * bound. Eliminated tracks are not written to the tracks file and are not counted or drawn.
+     * See {@link EdgeTrackExclusion} and {@code doc/Change Note - Exclude Edge Tracks.md}.
      *
-     * @return {@code true} to exclude edge tracks (default {@code true}, also when the key is absent)
+     * @return the mode (default {@link EdgeTrackExclusion#NONE}, also when the key is absent)
      */
-    public boolean isExcludeEdgeTracks() {
-        return excludeEdgeTracks;
+    public EdgeTrackExclusion getEdgeTrackExclusion() {
+        return edgeTrackExclusion;
     }
 
     @Override
@@ -275,6 +292,6 @@ public class TrackMateConfig {
                 "                  Merging Max Distance            = "  + mergingMaxDistance + "\n" +
                 "                  Run Generate Squares After      = "  + runGenerateSquaresAfter + "\n" +
                 "                  Deterministic Tracking          = "  + deterministicTracking + "\n" +
-                "                  Exclude Edge Tracks             = "  + excludeEdgeTracks + "\n";
+                "                  Edge Track Exclusion            = '" + edgeTrackExclusion.label() + '\'' + "\n";
     }
 }
