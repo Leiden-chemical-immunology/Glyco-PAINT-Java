@@ -105,7 +105,7 @@ public final class RecordingDisplayUpdater {
         int numberOfSquares = PaintConfig.getInt(
                 GENERATE_SQUARES,
                 NUMBER_OF_SQUARES_IN_RECORDING,
-                -1
+                400
         );
 
         attributesPanel.updateFromEntry(entry, numberOfSquares);

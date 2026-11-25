@@ -8,7 +8,6 @@
 package paint.shared.config;
 
 import paint.shared.config.paintconfig.PaintConfig;
-import paint.shared.utils.PaintLogger;
 
 //import java.io.IOException;
 //import java.nio.charset.StandardCharsets;
@@ -97,16 +96,17 @@ public class TrackMateConfig {
 
     /**
      * Reads {@code Edge Track Exclusion}. A missing key gives {@link EdgeTrackExclusion#NONE};
-     * so does a value that is not one of the three labels, with an error message that lists them.
+     * so does a value that is not one of the three labels, with an error message that lists them,
+     * logged once per reading of the file.
      */
     private static EdgeTrackExclusion readEdgeTrackExclusion() {
         EdgeTrackExclusion defaultMode = EdgeTrackExclusion.NONE;
         String             configured  = PaintConfig.getString(TRACKMATE, EDGE_TRACK_EXCLUSION, defaultMode.label());
         EdgeTrackExclusion mode        = EdgeTrackExclusion.fromLabel(configured);
         if (mode == null) {
-            PaintLogger.errorf("Invalid '%s' value '%s'. Valid values are %s. '%s' is applied.",
-                               EDGE_TRACK_EXCLUSION, configured, EdgeTrackExclusion.validLabels(),
-                               defaultMode.label());
+            PaintConfig.reportOnce(String.format("Invalid '%s' value '%s'. Valid values are %s. '%s' is applied.",
+                                                 EDGE_TRACK_EXCLUSION, configured,
+                                                 EdgeTrackExclusion.validLabels(), defaultMode.label()));
             return defaultMode;
         }
         return mode;

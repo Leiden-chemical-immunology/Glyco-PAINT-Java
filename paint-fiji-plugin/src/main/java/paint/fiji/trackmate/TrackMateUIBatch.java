@@ -86,10 +86,10 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
         // Step 3 – Initialize logging, configuration, and runtime settings
         // ---------------------------------------------------------------------
         PaintConsoleWindow.createConsoleFor("TrackMate");
-        PaintConfig.initialise(projectPath);
-
-        PaintConfig.applyLogLevel();
+        // The logger first, so that what loading the configuration reports reaches the log file.
         PaintLogger.initialise(projectPath, "TrackMateOnProject.log");
+        PaintConfig.initialise(projectPath);
+        PaintConfig.applyLogLevel();
         PaintLogger.debugf("TrackMateUIBatch.run - TrackMate plugin started (Interactive).");
 
         PaintRuntime.initialiseFromPrefs();

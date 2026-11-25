@@ -11,7 +11,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import paint.shared.config.EdgeTrackExclusion;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static paint.shared.constants.PaintStringConstants.*;
 
@@ -20,7 +26,9 @@ import static paint.shared.constants.PaintStringConstants.*;
  * <p>
  * Defines the factory-default configuration and applies it in two ways: • loadDefaults — seed
  * a brand-new store with the full default set. • backfillMissing — defensively add any default
- * key that is absent from an existing store (preserving existing values).
+ * key that is absent from an existing store (preserving existing values). It is also what
+ * decides which keys exist: markUnused marks every other key or section in a file as not in
+ * use, and PaintConfig reports a read or write of a key that is not in it.
  * </p>
  * <p>
  * Both paths share a single source of truth, {@link #buildDefaults()}, so a default value can
@@ -31,6 +39,58 @@ import static paint.shared.constants.PaintStringConstants.*;
 class DefaultConfigLoader {
 
     private DefaultConfigLoader() {}
+
+    /**
+     * Sections whose keys are not fixed, so they have no defaults and are not checked:
+     * the saved experiment selection (its keys are experiment names) and the experiment last
+     * selected in TrackMate single mode.
+     */
+    private static final String[] FREE_SECTIONS = {"Experiments", "Single TrackMate Mode"};
+
+    /**
+     * The defaults, for looking up only. Never handed out: {@link #loadDefaults} and
+     * {@link #backfillMissing} put their own fresh copy into a store, which then changes it.
+     */
+    private static final JsonObject KNOWN = buildDefaults();
+
+    /** Whether the section's keys are free, i.e. it is one of {@link #FREE_SECTIONS}. */
+    static boolean isFreeSection(String section) {
+        for (String free : FREE_SECTIONS) {
+            if (free.equalsIgnoreCase(section)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The default of a configuration key; section and key are matched case-insensitively.
+     *
+     * @return the default, or {@code null} if this is not a key of the configuration
+     */
+    static JsonElement defaultFor(String section, String key) {
+        JsonObject knownSection = findSectionIgnoreCase(KNOWN, section);
+        if (knownSection == null) {
+            return null;
+        }
+        for (Map.Entry<String, JsonElement> entry : knownSection.entrySet()) {
+            if (entry.getKey().equalsIgnoreCase(key)) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    /** Every key of the configuration, as {@code Section/Key}. */
+    static Set<String> knownKeys() {
+        Set<String> keys = new TreeSet<>();
+        for (Map.Entry<String, JsonElement> section : KNOWN.entrySet()) {
+            for (String key : section.getValue().getAsJsonObject().keySet()) {
+                keys.add(section.getKey() + "/" + key);
+            }
+        }
+        return keys;
+    }
 
     /** The single source of truth for all seeded configuration defaults. */
     private static JsonObject buildDefaults() {
@@ -154,6 +214,93 @@ class DefaultConfigLoader {
             trackMate.addProperty(EDGE_TRACK_EXCLUSION, mode.label());
         }
         return true;
+    }
+
+    /** Appended to the name of a key or section in a file that is not in use. */
+    static final String NOT_IN_USE = "-not-in-use";
+
+    /**
+     * Marks the keys and sections in a file that are not in use, by appending
+     * {@link #NOT_IN_USE} to their names. Nothing is deleted: values and the contents of a
+     * marked section are kept, and so is the order in the file.
+     * <p>
+     * In use are the keys of the defaults list and the sections with free keys. A name that
+     * is already marked is left alone, so each key or section is reported only once. Must run
+     * after {@link #migrateLegacyKeys}, so that a replaced key is converted rather than marked.
+     *
+     * @param store the configuration store to mark
+     * @return a message for each key or section that was marked; empty if none was (if not
+     *         empty, the caller should persist)
+     */
+    static List<String> markUnused(ConfigStore store) {
+        final List<String> marked = new ArrayList<>();
+        final JsonObject   root   = store.root();
+
+        final Map<String, String> sectionRenames = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> sectionEntry : root.entrySet()) {
+            final String sectionName = sectionEntry.getKey();
+            if (isMarked(sectionName) || isFreeSection(sectionName)) {
+                continue;
+            }
+            if (findSectionIgnoreCase(KNOWN, sectionName) == null || !sectionEntry.getValue().isJsonObject()) {
+                sectionRenames.put(sectionName, sectionName + NOT_IN_USE);
+                continue;
+            }
+            final JsonObject          section    = sectionEntry.getValue().getAsJsonObject();
+            final Map<String, String> keyRenames = new LinkedHashMap<>();
+            for (String key : section.keySet()) {
+                if (!isMarked(key) && defaultFor(sectionName, key) == null) {
+                    keyRenames.put(key, key + NOT_IN_USE);
+                }
+            }
+            for (Map.Entry<String, String> renamed : rename(section, keyRenames).entrySet()) {
+                marked.add(String.format("'%s' in section '%s' is not used; renamed to '%s'.",
+                                         renamed.getKey(), sectionName, renamed.getValue()));
+            }
+        }
+        for (Map.Entry<String, String> renamed : rename(root, sectionRenames).entrySet()) {
+            marked.add(String.format("section '%s' is not used; renamed to '%s'.",
+                                     renamed.getKey(), renamed.getValue()));
+        }
+        return marked;
+    }
+
+    private static boolean isMarked(String name) {
+        return name.toLowerCase(Locale.ROOT).endsWith(NOT_IN_USE);
+    }
+
+    /**
+     * Renames members of a JSON object, keeping their values and their order.
+     *
+     * @param object  the object to change
+     * @param renames old name to new name; if a new name is already taken, a number is added
+     * @return old name to the new name actually given
+     */
+    private static Map<String, String> rename(JsonObject object, Map<String, String> renames) {
+        final Map<String, String> given = new LinkedHashMap<>();
+        if (renames.isEmpty()) {
+            return given;
+        }
+        final Map<String, JsonElement> members = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> member : object.entrySet()) {
+            members.put(member.getKey(), member.getValue());
+        }
+        for (String name : members.keySet()) {
+            object.remove(name);
+        }
+        for (Map.Entry<String, JsonElement> member : members.entrySet()) {
+            String name = member.getKey();
+            if (renames.containsKey(name)) {
+                String newName = renames.get(name);
+                for (int n = 2; members.containsKey(newName) || object.has(newName); n++) {
+                    newName = renames.get(name) + "-" + n;
+                }
+                given.put(name, newName);
+                name = newName;
+            }
+            object.add(name, member.getValue());
+        }
+        return given;
     }
 
     private static JsonObject findSectionIgnoreCase(JsonObject root, String name) {

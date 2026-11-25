@@ -90,10 +90,10 @@ public class TrackMateUISingle implements Command {
         // Step 3 – Initialize logging, configuration, and runtime settings
         // ---------------------------------------------------------------------
         paint.ui.console.PaintConsoleWindow.createConsoleFor("TrackMate");
-        PaintConfig.initialise(projectPath);
-
-        PaintConfig.applyLogLevel();
+        // The logger first, so that what loading the configuration reports reaches the log file.
         PaintLogger.initialise(projectPath, "TrackMateOnProject.log");
+        PaintConfig.initialise(projectPath);
+        PaintConfig.applyLogLevel();
         PaintLogger.debugf("TrackMateUISingle.run - TrackMate plugin started (Interactive).");
 
         PaintRuntime.initialiseFromPrefs();

@@ -9,7 +9,9 @@ package paint.shared.config.paintconfig;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import paint.shared.utils.PaintLogger;
 
 import paint.shared.validate.JsonValidator;
@@ -19,6 +21,9 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static paint.shared.constants.PaintFileNames.PAINT_CONFIGURATION_JSON;
 import static paint.shared.constants.PaintStringConstants.GENERAL;
@@ -57,6 +62,8 @@ public class PaintConfig {
     private final Path        path;
     private final ConfigStore store;
     private final JsonCase    jsonCase;
+    /** What {@link #reportOnce} has reported for this reading of the file. */
+    private final Set<String> reported = ConcurrentHashMap.newKeySet();
 
     private PaintConfig(Path path) {
         this.path     = path;
@@ -81,9 +88,14 @@ public class PaintConfig {
                     // and persist once, so the file is always complete.
                     // Keys that were replaced are converted first, so that the backfill
                     // does not add the new key with its default beside the old one.
-                    boolean migrated   = DefaultConfigLoader.migrateLegacyKeys(INSTANCE.store);
-                    boolean backfilled = DefaultConfigLoader.backfillMissing(INSTANCE.store);
-                    if (migrated || backfilled) {
+                    // Then whatever else the file holds that is not in use is marked as such.
+                    boolean      migrated   = DefaultConfigLoader.migrateLegacyKeys(INSTANCE.store);
+                    List<String> marked     = DefaultConfigLoader.markUnused(INSTANCE.store);
+                    boolean      backfilled = DefaultConfigLoader.backfillMissing(INSTANCE.store);
+                    for (String message : marked) {
+                        PaintLogger.warnf("%s: %s", PAINT_CONFIGURATION_JSON, message);
+                    }
+                    if (migrated || !marked.isEmpty() || backfilled) {
                         INSTANCE.store.save();
                     }
                 }
@@ -118,6 +130,21 @@ public class PaintConfig {
         return result.valid ? null : result;
     }
 
+    /**
+     * Logs an error about a value in the configuration file, once per reading of the file.
+     * <p>
+     * A value is checked wherever it is used, and settings are built more than once in a run
+     * (per experiment, for instance), so without this the same mistake would be reported each
+     * time. The file is read again at the start of each run, which makes this once per run.
+     *
+     * @param message the complete message
+     */
+    public static void reportOnce(String message) {
+        if (instance().reported.add(message)) {
+            PaintLogger.errorf("%s", message);
+        }
+    }
+
     /** The log level applied when {@code Log Level} is missing or not valid. */
     static final String DEFAULT_LOG_LEVEL = "INFO";
 
@@ -135,8 +162,9 @@ public class PaintConfig {
         String configured = getString(GENERAL, LOG_LEVEL, DEFAULT_LOG_LEVEL);
         String level      = configured == null ? "" : configured.trim().toUpperCase(Locale.ROOT);
         if (!VALID_LOG_LEVELS.contains(level)) {
-            PaintLogger.errorf("Invalid '%s' value '%s'. Valid values are '%s'. '%s' is applied.",
-                               LOG_LEVEL, configured, String.join("', '", VALID_LOG_LEVELS), DEFAULT_LOG_LEVEL);
+            reportOnce(String.format("Invalid '%s' value '%s'. Valid values are '%s'. '%s' is applied.",
+                                     LOG_LEVEL, configured, String.join("', '", VALID_LOG_LEVELS),
+                                     DEFAULT_LOG_LEVEL));
             level = DEFAULT_LOG_LEVEL;
         }
         // Only when it changes: setLevel logs a line, which is not wanted at every run.
@@ -181,10 +209,88 @@ public class PaintConfig {
     }
 
     // ---------------------------------------------------------------------
+    // Key check
+    // ---------------------------------------------------------------------
+
+    /** The keys read or written since the last {@link #resetKeyTracking()}, as {@code Section/Key}. */
+    private static final Set<String> KEYS_USED    = ConcurrentHashMap.newKeySet();
+    /** What {@link #checkKey} found wrong since the last {@link #resetKeyTracking()}; each once. */
+    private static final Set<String> KEY_PROBLEMS = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Ties every read and write to the defaults list in {@link DefaultConfigLoader}, which is
+     * what decides which keys exist. Called by every getter and setter.
+     * <ul>
+     *   <li>A key that is not in the list is reported: the list must be complete, because it
+     *       also decides which keys in a file are in use.</li>
+     *   <li>A default passed by the caller that differs from the one in the list is reported:
+     *       a default exists in both places and they must not drift apart.</li>
+     *   <li>The key is noted as used, so that a test can verify that every key in the list
+     *       is in fact used.</li>
+     * </ul>
+     * Sections with free keys are not checked. Each problem is logged once.
+     *
+     * @param callerDefault the default the caller passed, or {@code null} for a write
+     */
+    private static void checkKey(String section, String key, Object callerDefault) {
+        if (DefaultConfigLoader.isFreeSection(section)) {
+            return;
+        }
+        final JsonElement listed = DefaultConfigLoader.defaultFor(section, key);
+        String problem = null;
+        if (listed == null) {
+            problem = String.format("'%s' in section '%s' is not a configuration key: "
+                                            + "it is not in the defaults list.", key, section);
+        } else {
+            KEYS_USED.add(section + "/" + key);
+            if (callerDefault != null && !sameValue(listed, callerDefault)) {
+                problem = String.format("'%s' in section '%s' is read with default %s, "
+                                                + "but the defaults list has %s.",
+                                        key, section, callerDefault, listed);
+            }
+        }
+        if (problem != null && KEY_PROBLEMS.add(problem)) {
+            PaintLogger.errorf("Configuration: %s", problem);
+        }
+    }
+
+    /** Whether a default from the list equals the default a caller passed. */
+    private static boolean sameValue(JsonElement listed, Object callerDefault) {
+        if (!listed.isJsonPrimitive()) {
+            return false;
+        }
+        final JsonPrimitive value = listed.getAsJsonPrimitive();
+        if (callerDefault instanceof Number) {
+            return value.isNumber() && value.getAsDouble() == ((Number) callerDefault).doubleValue();
+        }
+        if (callerDefault instanceof Boolean) {
+            return value.isBoolean() && value.getAsBoolean() == (Boolean) callerDefault;
+        }
+        return value.isString() && value.getAsString().equals(callerDefault.toString());
+    }
+
+    /** For tests: forget the keys used and the problems found so far. */
+    static void resetKeyTracking() {
+        KEYS_USED.clear();
+        KEY_PROBLEMS.clear();
+    }
+
+    /** For tests: the keys read or written since the last reset, as {@code Section/Key}. */
+    static Set<String> keysUsed() {
+        return new TreeSet<>(KEYS_USED);
+    }
+
+    /** For tests: the problems found since the last reset. */
+    static Set<String> keyProblems() {
+        return new TreeSet<>(KEY_PROBLEMS);
+    }
+
+    // ---------------------------------------------------------------------
     // Instance API
     // ---------------------------------------------------------------------
 
     public String getStringValue(String section, String key, String def) {
+        checkKey(section, key, def);
         JsonObject sec = getSection(section);
         if (sec != null) {
             String real = jsonCase.findKeyIgnoreCase(sec, key);
@@ -199,6 +305,7 @@ public class PaintConfig {
     }
 
     public int getIntValue(String section, String key, int def) {
+        checkKey(section, key, def);
         JsonObject sec = getSection(section);
         if (sec != null) {
             String real = jsonCase.findKeyIgnoreCase(sec, key);
@@ -218,6 +325,7 @@ public class PaintConfig {
     }
 
     public double getDoubleValue(String section, String key, double def) {
+        checkKey(section, key, def);
         JsonObject sec = getSection(section);
         if (sec != null) {
             String real = jsonCase.findKeyIgnoreCase(sec, key);
@@ -237,6 +345,7 @@ public class PaintConfig {
     }
 
     public boolean getBooleanValue(String section, String key, boolean def) {
+        checkKey(section, key, def);
         JsonObject sec = getSection(section);
         if (sec != null) {
             String real = jsonCase.findKeyIgnoreCase(sec, key);
@@ -253,6 +362,7 @@ public class PaintConfig {
     }
 
     public boolean getBooleanValueNoWarning(String section, String key, boolean def) {
+        checkKey(section, key, def);
         JsonObject sec = getSection(section);
         if (sec != null) {
             String real = jsonCase.findKeyIgnoreCase(sec, key);
@@ -268,6 +378,7 @@ public class PaintConfig {
     }
 
     public void setStringValue(String section, String key, String value, boolean autoSave) {
+        checkKey(section, key, null);
         JsonObject sec = store.getOrCreateSection(section);
         sec.addProperty(key, value);
         if (autoSave) {
@@ -276,6 +387,7 @@ public class PaintConfig {
     }
 
     public void setIntValue(String section, String key, int value, boolean autoSave) {
+        checkKey(section, key, null);
         JsonObject sec = store.getOrCreateSection(section);
         sec.addProperty(key, value);
         if (autoSave) {
@@ -284,6 +396,7 @@ public class PaintConfig {
     }
 
     public void setDoubleValue(String section, String key, double value, boolean autoSave) {
+        checkKey(section, key, null);
         JsonObject sec = store.getOrCreateSection(section);
         sec.addProperty(key, value);
         if (autoSave) {
@@ -292,6 +405,7 @@ public class PaintConfig {
     }
 
     public void setBooleanValue(String section, String key, boolean value, boolean autoSave) {
+        checkKey(section, key, null);
         JsonObject sec = store.getOrCreateSection(section);
         sec.addProperty(key, value);
         if (autoSave) {

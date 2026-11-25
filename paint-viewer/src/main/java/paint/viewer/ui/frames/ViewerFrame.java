@@ -131,7 +131,7 @@ public class ViewerFrame extends JFrame implements
         // choosing 25x25, 35x35 or 40x40 made the Viewer reject a perfectly valid project.
         //
         // Use the same one definition of the square-count -> grid-side conversion as the pipeline.
-        int numberOfSquaresInRecording   = PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, -1);
+        int numberOfSquaresInRecording   = PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, 400);
         int numberOfSquareInOneDimension = GenerateSquaresConfig.gridSizeFor(numberOfSquaresInRecording);
 
         if (numberOfSquaresInRecording <= 0
@@ -264,7 +264,7 @@ public class ViewerFrame extends JFrame implements
         leftGridPanel.applyVisibilityFilter();
 
         // 4) Update the attributes panel preview to reflect the new thresholds
-        int numSquares = PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, -1);
+        int numSquares = PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, 400);
         attributesPanel.updatePreview(
                 current,
                 numSquares,
@@ -710,7 +710,7 @@ public class ViewerFrame extends JFrame implements
             leftGridPanel.applyVisibilityFilter();
 
             RecordingEntry currentRecordingEntry = recordingEntries.get(currentIndex);
-            int numSquares = PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, -1);
+            int numSquares = PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, 400);
 
             //  --- Reflect results in attribute preview panel ---
             attributesPanel.updatePreview(

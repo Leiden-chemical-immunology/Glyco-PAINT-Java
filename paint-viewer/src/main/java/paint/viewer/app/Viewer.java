@@ -47,8 +47,9 @@ public class Viewer {
             if (!ConfigFileCheck.isReadable(null, projectPath, "the Viewer is not started")) {
                 return;
             }
-            PaintConfig.initialise(projectPath);
+            // The logger first, so that what loading the configuration reports reaches the log file.
             PaintLogger.initialise(projectPath, "Viewer");
+            PaintConfig.initialise(projectPath);
             PaintConfig.applyLogLevel();
 
             // --- Step 3: Show the project specification dialog ---
