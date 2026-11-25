@@ -226,9 +226,34 @@ Each Project Root contains a **Paint Configuration file** (`Paint Configuration.
 
 - If missing, it is automatically created with default values.  
 - If attributes are missing, they are regenerated with sensible defaults (“self-healing”).  
-- If corrupted, you can safely delete it — the pipeline will recreate it.
+- If it cannot be read, for example because of a typing error, nothing is started until it is corrected (see below). You can also safely delete it — the pipeline will recreate it with default values.
 
 You can edit the file with any text editor (e.g., Visual Studio Code, BBEdit, Sublime). However, changes should only be made if you understand their impact. Editing with Visual Code Studio has the advantage that syntactic correctness is checked.
+
+**When changes take effect**
+
+The file is read again every time a run starts: when you press **OK** in the project dialog of TrackMate, Generate Squares or the Viewer, and at every **Calculate** in TrackMate single mode. You can therefore leave the application and the dialog open, change a value in the file, save it, and start the next run.
+
+- Values that are also shown in the project dialog (the Generate Squares parameters, *Deterministic*, running Generate Squares after TrackMate, and a saved experiment selection) are taken from the dialog, which writes them to the file when you press OK. Change those in the dialog, not in the file.
+- A run that is already going is not affected; a change applies from the next run.
+
+**Log level**
+
+How much is written to the Paint Console and the log files is set with **Log Level** in the *General* section of the file:
+
+```json
+"General": {
+    "Log Level": "INFO"
+}
+```
+
+Valid values are `"DEBUG"`, `"INFO"`, `"WARN"` and `"ERROR"`; upper and lower case are both accepted. `"INFO"` is the default and the normal setting. `"DEBUG"` adds `[DEBUG]` lines, meant for tracing a problem. If the value is not one of these four, an error in the Paint Console lists the valid values, and `"INFO"` is used. Like every value in this file, a change is in effect from the next run.
+
+**If the file contains a typing error**
+
+When the file cannot be read, a message names the file and the line where reading stopped. The mistake is on that line or just before it; often a comma or a quotation mark is missing at the end of the line above. Correct the file in your editor, save it, and choose **Try Again**; the application then continues. **Cancel** stops: nothing is started and the file is left as it is.
+
+This check is done when an application starts and each time a run starts. In TrackMate single mode the message appears in the status line of the dialog; press Calculate again after correcting the file.
 
 ![paint-config-json](./Pictures/paint-config-json.png)
 
@@ -239,11 +264,14 @@ System-wide preferences are stored separately:
 - **macOS**: `~/Library/preferences/Glyco-PAINT.plist`
 - **Windows**: `C:\Users\<username>\Library\Preferences\Glyco-PAINT.plist`
 
-These files store attributes such as:
+These files store settings that belong to you and your computer, not to a project:
 - Current Project Root and Images Root
-- Log level (Info, Debug, Warn, Error)
+- *Verbose* and *Save Experiments*, as set with the checkboxes in the project dialog
+- The folders chosen in the installer
 
-You generally won’t edit these directly, but they control global pipeline behavior.
+You do not need to edit this file: everything in it is set from the applications. Unlike the Paint Configuration file, it is read once, so a change made by hand is only used after the application (for TrackMate: FiJi) has been restarted, and must be made while the application is closed.
+
+The log level is no longer in this file. It is set per project, with *Log Level* in the Paint Configuration file (see above).
 
 
 
@@ -354,7 +382,7 @@ At the bottom of the dialog:
    In addition, the format of the Paint Configuration is checked.
 
 2. **TrackMate Parameter Setup**
-   TrackMate parameters are read from the Paint Configuration file. If *Verbose* is enabled, they are displayed in the Paint Console.
+   TrackMate parameters are read from the Paint Configuration file at the start of each run. If *Verbose* is enabled, they are displayed in the Paint Console. The Paint Console always shows, for each experiment, how edge tracks are treated (see *Edge Tracks* below) and whether tracking is deterministic.
 
 3. **Generate Squares Setup**
 
@@ -394,6 +422,38 @@ Two parameters prevent excessive runtime:
 - **Max seconds per image** (default: 2000). 
 
 These values can be adjusted in the Paint Configuration file (in the TrackMate section).
+
+
+
+## Edge Tracks
+
+A track that is already present in the first frame of a recording may have started before the recording began. A track that is still present in the last frame may continue after the recording ended. For these *edge tracks* the measured duration is only a lower bound.
+
+What happens to them is set with **Edge Track Exclusion** in the TrackMate section of the Paint Configuration file:
+
+| Value | What happens |
+|---|---|
+| `"None"` | No tracks are eliminated. This is the default. |
+| `"All"` | Tracks present in the first or the last frame are eliminated. |
+| `"All Except Full Length"` | As `"All"`, but tracks present in both the first and the last frame are kept. |
+
+Eliminated tracks are not written to the Tracks file, and are not counted or drawn. If the value is not one of these three, an error in the Paint Console lists the valid values, and `"None"` is used.
+
+The Paint Console shows the option in use at the start of each experiment, together with the tracking mode:
+
+```
+Edge tracks: eliminated, except tracks present in both first and last frame.
+Tracking: multithreaded (not deterministic).
+```
+
+and for each recording the edge tracks found and the number eliminated:
+
+```
+TrackMate - track detection: ..... (14585 tracks detected)
+TrackMate - edge tracks:     156 at start only, 110 at end only, 2 full length, 266 dismissed
+```
+
+The three counts do not overlap, and they are the same whichever option is set; only the number dismissed depends on the option. After changing the setting, run TrackMate again: existing results do not change until you do.
 
 
 
