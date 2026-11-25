@@ -235,13 +235,6 @@ public class TrackMateConfig {
     }
 
     /**
-     * @return {@code true} if Generate Squares should run automatically after TrackMate (default {@code false}).
-     */
-    public boolean isRunGenerateSquaresAfter() {
-        return runGenerateSquaresAfter;
-    }
-
-    /**
      * Whether TrackMate links spots on a single thread.
      * <p>
      * With several threads (the default), TrackMate's linking is not reproducible: the same

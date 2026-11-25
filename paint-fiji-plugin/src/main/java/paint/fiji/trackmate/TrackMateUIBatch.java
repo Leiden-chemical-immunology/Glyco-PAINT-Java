@@ -11,7 +11,6 @@ package paint.fiji.trackmate;
 import org.scijava.command.Command;
 import org.scijava.plugin.Plugin;
 import paint.generatesquares.app.GenerateSquaresHeadless;
-import paint.shared.config.TrackMateConfig;
 import paint.shared.config.paintconfig.PaintConfig;
 import paint.ui.dialogs.ConfigFileCheck;
 import paint.ui.dialogs.ProjectDialog;
@@ -111,7 +110,13 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
 
         // ---------------------------------------------------------------------
         // Step 5 – Handle OK action callback
-        projDialog.setCalculationCallback(project -> runTrackMatePipeline(project, projDialog.isSweepSelected(), projDialog));
+        // What the dialog shows when the run starts decides it: sweep or not, and whether
+        // Generate Squares follows. Neither is looked up again afterwards.
+        projDialog.setCalculationCallback(project -> runTrackMatePipeline(
+                project,
+                projDialog.isSweepSelected(),
+                projDialog.isRunGenerateSquaresAfterSelected(),
+                projDialog));
         projDialog.showDialog();
     }
 
@@ -133,7 +138,10 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
     }
 
     @SuppressWarnings("unused")
-    private boolean runTrackMatePipeline(Project project, boolean sweepSelected, ProjectDialog projDialog) {
+    private boolean runTrackMatePipeline(Project       project,
+                                         boolean       sweepSelected,
+                                         boolean       runGenerateSquaresAfter,
+                                         ProjectDialog projDialog) {
         PaintLogger.debugf("TrackMateUIBatch.runTrackMatePipeline - experiments (1): %s", project.getExperimentNames());
         if (!TrackMateSession.beginRun()) {
             showWarning("TrackMate processing is already running.\nPlease wait until it finishes.");
@@ -167,7 +175,7 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
                         null
                 );
 
-                if (success && new TrackMateConfig().isRunGenerateSquaresAfter()) {
+                if (success && runGenerateSquaresAfter) {
                     PaintLogger.infof("TrackMate finished successfully. Starting Generate Squares...");
                     GenerateSquaresHeadless.run(currentProjectRoot, project.getExperimentNames());
                     PaintLogger.infof("Generate Squares completed successfully.");

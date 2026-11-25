@@ -378,4 +378,9 @@ public class ProjectDialog {
     public boolean isSweepSelected() {
         return bottomBarPanel.isSweepSelected();
     }
+
+    /** Whether "Run Generate Squares after TrackMate" is ticked (TrackMate batch mode only). */
+    public boolean isRunGenerateSquaresAfterSelected() {
+        return squaresParamsPanel != null && squaresParamsPanel.isRunAfterTrackMateSelected();
+    }
 }
