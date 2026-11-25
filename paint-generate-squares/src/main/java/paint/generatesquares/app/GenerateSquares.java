@@ -69,8 +69,8 @@ public class GenerateSquares {
                 // --- Step 2: Create console, initialize config and logger early ---
                 paint.ui.console.PaintConsoleWindow.createConsoleFor(GENERATE_SQUARES);
                 PaintLogger.initialise(projectPath, "Generate Squares.log");
-                PaintLogger.setLevel(PaintPrefs.getString("Runtime", "Log Level", "INFO"));
                 PaintConfig.initialise(projectPath);
+                PaintConfig.applyLogLevel();
 
                 JarInfoLogger.JarInfo info = getJarInfo(GenerateSquares.class);
                 if (info != null) {

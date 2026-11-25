@@ -15,7 +15,6 @@ import paint.shared.config.TrackMateConfig;
 import paint.shared.config.paintconfig.PaintConfig;
 import paint.ui.dialogs.ConfigFileCheck;
 import paint.ui.dialogs.ProjectDialog;
-import paint.shared.utils.PaintPrefs;
 import paint.shared.utils.JarInfoLogger;
 import paint.ui.console.PaintConsoleWindow;
 import paint.shared.utils.PaintLogger;
@@ -89,8 +88,7 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
         PaintConsoleWindow.createConsoleFor("TrackMate");
         PaintConfig.initialise(projectPath);
 
-        String debugLevel = PaintPrefs.getString("Runtime", "Log Level", "INFO");
-        PaintLogger.setLevel(debugLevel);
+        PaintConfig.applyLogLevel();
         PaintLogger.initialise(projectPath, "TrackMateOnProject.log");
         PaintLogger.debugf("TrackMateUIBatch.run - TrackMate plugin started (Interactive).");
 

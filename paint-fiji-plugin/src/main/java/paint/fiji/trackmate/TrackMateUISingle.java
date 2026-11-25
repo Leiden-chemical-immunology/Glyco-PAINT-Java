@@ -92,8 +92,7 @@ public class TrackMateUISingle implements Command {
         paint.ui.console.PaintConsoleWindow.createConsoleFor("TrackMate");
         PaintConfig.initialise(projectPath);
 
-        String debugLevel = PaintPrefs.getString("Runtime", "Log Level", "INFO");
-        PaintLogger.setLevel(debugLevel);
+        PaintConfig.applyLogLevel();
         PaintLogger.initialise(projectPath, "TrackMateOnProject.log");
         PaintLogger.debugf("TrackMateUISingle.run - TrackMate plugin started (Interactive).");
 
@@ -260,6 +259,7 @@ public class TrackMateUISingle implements Command {
                     : "Paint Configuration.json cannot be read. Correct the file and try again.");
         }
         PaintConfig.reinitialise(experimentPath.getParent());
+        PaintConfig.applyLogLevel();
         final TrackMateConfig trackMateConfig = new TrackMateConfig();
         PaintLogger.infof("Edge tracks: %s.", trackMateConfig.getEdgeTrackExclusion().description());
         PaintLogger.infof("Tracking: %s.", trackMateConfig.isDeterministicTracking()

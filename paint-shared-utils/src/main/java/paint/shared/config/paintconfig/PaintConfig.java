@@ -16,8 +16,13 @@ import paint.shared.validate.JsonValidator;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 import static paint.shared.constants.PaintFileNames.PAINT_CONFIGURATION_JSON;
+import static paint.shared.constants.PaintStringConstants.GENERAL;
+import static paint.shared.constants.PaintStringConstants.LOG_LEVEL;
 
 /**
  * Thin façade over a JSON-backed config store. Keeps the original public/static API intact.
@@ -111,6 +116,33 @@ public class PaintConfig {
         }
         JsonValidator.Result result = JsonValidator.validate(configPath);
         return result.valid ? null : result;
+    }
+
+    /** The log level applied when {@code Log Level} is missing or not valid. */
+    static final String DEFAULT_LOG_LEVEL = "INFO";
+
+    private static final List<String> VALID_LOG_LEVELS = Arrays.asList("DEBUG", "INFO", "WARN", "ERROR");
+
+    /**
+     * Sets the logger to the {@code Log Level} of the {@code General} section of the loaded
+     * configuration. Called when an application starts and each time a run starts, after the
+     * configuration has been read, so that a changed value is in effect for that run.
+     * <p>
+     * Upper and lower case are accepted. A missing key gives {@code INFO}; so does a value
+     * that is not valid, with an error message that lists the valid values.
+     */
+    public static void applyLogLevel() {
+        String configured = getString(GENERAL, LOG_LEVEL, DEFAULT_LOG_LEVEL);
+        String level      = configured == null ? "" : configured.trim().toUpperCase(Locale.ROOT);
+        if (!VALID_LOG_LEVELS.contains(level)) {
+            PaintLogger.errorf("Invalid '%s' value '%s'. Valid values are '%s'. '%s' is applied.",
+                               LOG_LEVEL, configured, String.join("', '", VALID_LOG_LEVELS), DEFAULT_LOG_LEVEL);
+            level = DEFAULT_LOG_LEVEL;
+        }
+        // Only when it changes: setLevel logs a line, which is not wanted at every run.
+        if (!level.equals(PaintLogger.getLevelName())) {
+            PaintLogger.setLevel(level);
+        }
     }
 
     /** Force reinitialisation to a new project root. */

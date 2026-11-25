@@ -49,7 +49,7 @@ public class Viewer {
             }
             PaintConfig.initialise(projectPath);
             PaintLogger.initialise(projectPath, "Viewer");
-            PaintLogger.setLevel(PaintPrefs.getString("Runtime", "Log Level", "INFO"));
+            PaintConfig.applyLogLevel();
 
             // --- Step 3: Show the project specification dialog ---
             ProjectDialog specificationDialog =

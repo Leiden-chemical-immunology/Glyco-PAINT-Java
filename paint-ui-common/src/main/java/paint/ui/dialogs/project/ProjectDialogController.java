@@ -149,6 +149,7 @@ public class ProjectDialogController {
             return;
         }
         PaintConfig.reinitialise(getProjectPath.get());
+        PaintConfig.applyLogLevel();
 
         PaintLogger.debugf("ProjectDialogController.handleOK - project path: %s", paths.projectRootText());
         PaintLogger.debugf("ProjectDialogController.handleOK - images  path: %s", paths.imagesRootText());

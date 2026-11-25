@@ -24,9 +24,8 @@ import static paint.shared.constants.PaintStringConstants.*;
  * </p>
  * <p>
  * Both paths share a single source of truth, {@link #buildDefaults()}, so a default value can
- * never disagree with itself. Debug flags are intentionally NOT seeded: they are internal
- * developer toggles that default to off when absent, so seeding them would only clutter every
- * user's config file.
+ * never disagree with itself. Debug toggles are not configuration keys; the log level is, as
+ * {@code Log Level} in the General section.
  * </p>
  */
 class DefaultConfigLoader {
@@ -73,6 +72,11 @@ class DefaultConfigLoader {
         trackMate.addProperty(DETERMINISTIC_TRACKING,   false);
         trackMate.addProperty(EDGE_TRACK_EXCLUSION,     EdgeTrackExclusion.NONE.label());
         root.add(TRACKMATE, trackMate);
+
+        // General
+        JsonObject general = new JsonObject();
+        general.addProperty(LOG_LEVEL, PaintConfig.DEFAULT_LOG_LEVEL);
+        root.add(GENERAL, general);
 
         return root;
     }

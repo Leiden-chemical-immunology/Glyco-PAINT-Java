@@ -45,10 +45,12 @@ public final class PaintStringConstants {
     public static final String EXCLUDE                                     = "Exclude";
     public static final String EXPERIMENT_NAME                             = "Experiment Name";
     public static final String GAP_CLOSING_MAX_DISTANCE                    = "GAP_CLOSING_MAX_DISTANCE";
+    public static final String GENERAL                                     = "General";
     public static final String GENERATE_SQUARES                            = "Generate Squares";
     public static final String IMAGE_EXCLUDED                              = "Image Excluded";
     public static final String LABEL_NUMBER                                = "Label Number";
     public static final String LINKING_MAX_DISTANCE                        = "LINKING_MAX_DISTANCE";
+    public static final String LOG_LEVEL                                   = "Log Level";
     public static final String LONGEST_GAP                                 = "Longest Gap";
     public static final String MAX_ALLOWABLE_VARIABILITY                   = "Max Allowable Variability";
     public static final String MAX_DISPLACEMENT                            = "Max Displacement";
