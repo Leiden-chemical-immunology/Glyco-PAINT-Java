@@ -37,13 +37,9 @@ import static paint.ui.dialogs.ProjectPathResolver.getValidProjectPath;
  * and execution of TrackMate processes.
  */
 @SuppressWarnings("unused")
-@Plugin(type = Command.class, menuPath = "Plugins>Glyco-PAINT>Run Single")
+@Plugin(type = Command.class, menuPath = "Plugins>" + TrackMateSession.MENU + ">" + TrackMateSession.RUN_SINGLE)
 public class TrackMateUISingle implements Command {
 
-    /**
-     * Prevents concurrent execution of multiple TrackMate runs.
-     */
-    private static volatile boolean               running = false;
     private        volatile TrackMateSingleDialog singleDialog;
     private        volatile String                lastRecordingName = "";
     private        volatile int                   lastThreshold     = 5;
@@ -70,8 +66,8 @@ public class TrackMateUISingle implements Command {
                                                           PaintLogger.debugf("AWT complained: %s", throwable.getMessage())
         );
 
-        if (running) {
-            showWarning("TrackMate processing is already running.\nPlease wait until it finishes.");
+        // Only one Paint TrackMate at a time, batch or single: see TrackMateSession.
+        if (TrackMateSession.refuseIfOpen(TrackMateSession.RUN_SINGLE)) {
             return;
         }
 
@@ -115,6 +111,7 @@ public class TrackMateUISingle implements Command {
         // Step 4 – Show experiment dialog
         // ---------------------------------------------------------------------
         ProjectDialog projDialog = new ProjectDialog(null, projectPath, ProjectDialog.DialogMode.TRACKMATE_SINGLE);
+        TrackMateSession.register(projDialog.getDialog(), TrackMateSession.RUN_SINGLE);
         paint.ui.console.PaintConsoleWindow.closeOnDialogDispose(projDialog.getDialog());
 
         // ---------------------------------------------------------------------
@@ -143,7 +140,7 @@ public class TrackMateUISingle implements Command {
     @SuppressWarnings("unused")
     private boolean runTrackMateSingle(Project project, ProjectDialog projDialog) {
 
-        if (running) {
+        if (TrackMateSession.isRunning()) {
             showWarning("TrackMate processing is already running.\nPlease wait until it finishes.");
             return false;
         }
@@ -266,7 +263,9 @@ public class TrackMateUISingle implements Command {
                 ? "deterministic (single thread, reproducible)"
                 : "multithreaded (not deterministic)");
 
-        running = true;
+        if (!TrackMateSession.beginRun()) {
+            throw new IllegalStateException("TrackMate processing is already running.");
+        }
         // Log the recording the user actually selected. This used to log infos.get(0), i.e. the
         // first recording in Experiment Info.csv, whichever one was being processed.
         PaintLogger.infof("   Recording '%s' started TrackMate processing with threshold %d.",
@@ -281,7 +280,7 @@ public class TrackMateUISingle implements Command {
                     projDialog
             );
         } finally {
-            running = false;
+            TrackMateSession.endRun();
         }
         PaintLogger.blankline();
 

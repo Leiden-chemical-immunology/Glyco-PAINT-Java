@@ -176,20 +176,26 @@ public class ProjectDialogController {
 
         Runnable uiEnable = () -> {
             setInputsEnabled(true);
-            bottom.resetOk(mode == DialogMode.VIEWER);
+            // OK is available again after a run, also when nothing was changed in the dialog:
+            // Paint Configuration.json is read again at each run and may have been edited.
+            bottom.resetOk(validToRun());
         };
 
         Runnable onSuccess = () -> {
-            if (mode == DialogMode.TRACKMATE_SINGLE || mode == DialogMode.VIEWER) {
+            if (mode == DialogMode.TRACKMATE_SINGLE) {
                 // In SINGLE mode, OK just opens the modeless TrackMateSingleDialog.
                 // TrackMate runs later from that dialog, so don't claim success here.
-                bottom.resetOk(false); // or bottom.resetOk(validToRun()); if you prefer
+                bottom.resetOk(validToRun());
+                return;
+            }
+            if (mode == DialogMode.VIEWER) {
+                bottom.resetOk(false);
                 return;
             }
 
             PaintLogger.blankline();
             PaintLogger.infof("Operation completed successfully.");
-            bottom.showCompleted(mode == DialogMode.VIEWER);
+            bottom.showCompleted(validToRun());
         };
 
         Runnable onFailure = () -> {

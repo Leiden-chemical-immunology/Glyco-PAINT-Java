@@ -36,13 +36,8 @@ import static paint.ui.dialogs.ProjectPathResolver.getValidProjectPath;
  * and execution of TrackMate processes.
  */
 @SuppressWarnings("unused")
-@Plugin(type = Command.class, menuPath = "Plugins>Glyco-PAINT>Run Batch")
+@Plugin(type = Command.class, menuPath = "Plugins>" + TrackMateSession.MENU + ">" + TrackMateSession.RUN_BATCH)
 public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Command {
-
-    /**
-     * Prevents concurrent execution of multiple TrackMate runs.
-     */
-    private static volatile boolean running = false;
 
     /**
      * Executes the TrackMate workflow through an interactive GUI dialog.
@@ -66,8 +61,8 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
                                                           PaintLogger.debugf("AWT complained: %s", throwable.getMessage())
         );
 
-        if (running) {
-            showWarning("TrackMate processing is already running.\nPlease wait until it finishes.");
+        // Only one Paint TrackMate at a time, batch or single: see TrackMateSession.
+        if (TrackMateSession.refuseIfOpen(TrackMateSession.RUN_BATCH)) {
             return;
         }
 
@@ -111,6 +106,7 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
         // Step 4 – Show experiment dialog
         // ---------------------------------------------------------------------
         ProjectDialog projDialog = new ProjectDialog(null, projectPath, ProjectDialog.DialogMode.TRACKMATE_BATCH);
+        TrackMateSession.register(projDialog.getDialog(), TrackMateSession.RUN_BATCH);
         PaintConsoleWindow.closeOnDialogDispose(projDialog.getDialog());
 
         // ---------------------------------------------------------------------
@@ -139,12 +135,10 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
     @SuppressWarnings("unused")
     private boolean runTrackMatePipeline(Project project, boolean sweepSelected, ProjectDialog projDialog) {
         PaintLogger.debugf("TrackMateUIBatch.runTrackMatePipeline - experiments (1): %s", project.getExperimentNames());
-        if (running) {
+        if (!TrackMateSession.beginRun()) {
             showWarning("TrackMate processing is already running.\nPlease wait until it finishes.");
             return false;
         }
-
-        running = true;
 
         try {
             Path    imagesPath         = project.getImagesRootPath();
@@ -187,7 +181,7 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
             PaintLogger.errorf("Error during TrackMate execution: %s", e.getMessage());
             return false;
         } finally {
-            running = false;
+            TrackMateSession.endRun();
         }
     }
 }
