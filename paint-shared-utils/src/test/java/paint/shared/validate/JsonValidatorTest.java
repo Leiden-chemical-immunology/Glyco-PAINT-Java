@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -79,5 +80,31 @@ class JsonValidatorTest {
 
         assertFalse(result.valid, "a missing file must be invalid");
         assertNotNull(result.error, "a missing file must explain itself rather than throw");
+    }
+
+    @Test
+    @DisplayName("a typing error gives the line where reading stopped, and its text")
+    void typingErrorGivesLineAndText(@TempDir Path dir) throws IOException {
+        // A comma is missing at the end of line 2, so reading stops on line 3.
+        Path file = write(dir, "missing-comma.json",
+                "{\n  \"a\": 1\n  \"b\": 2\n}\n");
+
+        JsonValidator.Result result = JsonValidator.validate(file);
+
+        assertFalse(result.valid);
+        assertEquals(3, result.line, "the line where reading stopped");
+        assertEquals("\"b\": 2", result.lineText.trim(), "the text of that line");
+    }
+
+    @Test
+    @DisplayName("a failure that is not tied to a line gives no line")
+    void failureWithoutLineGivesNoLine(@TempDir Path dir) throws IOException {
+        Path file = write(dir, "empty.json", "");
+
+        JsonValidator.Result result = JsonValidator.validate(file);
+
+        assertFalse(result.valid);
+        assertEquals(0, result.line);
+        assertNull(result.lineText);
     }
 }
