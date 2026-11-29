@@ -300,6 +300,35 @@ public final class MavenSupport {
         return null;
     }
 
+    /**
+     * Runs the whole test suite, the unit tests and both regression gates, as GitHub Actions
+     * does. Builds skip the tests ({@code -DskipTests}), so this is where a release checks them.
+     *
+     * @throws RuntimeException if a test fails
+     */
+    public static void runTests() throws IOException, InterruptedException {
+        List<String> cmd = testCommand();
+        System.out.println("\n🧪 Running the test suite (unit tests and regression gates)...");
+        System.out.println("🔧 Running: " + String.join(" ", cmd));
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.directory(PathsConfig.BASE_PATH.toFile());
+        pb.inheritIO();
+        if (pb.start().waitFor() != 0) {
+            throw new RuntimeException("❌ The tests failed, so nothing is built and nothing has been changed. "
+                                               + "See the test output above.");
+        }
+        System.out.println("✅ All tests passed.");
+    }
+
+    /** The command for {@link #runTests()}: the same as the GitHub Actions workflow. */
+    static List<String> testCommand() {
+        return Arrays.asList(
+                "mvn", "-B", "test",
+                "-Djava.awt.headless=true",
+                "-Dmaven.repo.local=" + System.getProperty("user.home") + "/.m2/repository"
+        );
+    }
+
     public static void runMaven(List<String> cmd, Path dir, String label) throws IOException, InterruptedException {
         System.out.println("🔧 Running (" + label + "): " + String.join(" ", cmd));
         ProcessBuilder pb = new ProcessBuilder(cmd);

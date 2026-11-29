@@ -24,6 +24,11 @@ publishing) the `gh` CLI installed and authenticated. The app modules must build
 working tree must be clean and the tag `v<version>` must not exist yet; otherwise
 the tool stops before changing anything.
 
+Next, in both modes, the tool runs the whole test suite (`mvn test`, the unit tests and
+both regression gates, the same as GitHub Actions). The builds that follow skip the
+tests, so this is where they are checked. If a test fails, the tool stops before
+changing anything; the test output shows which test and why. This takes a few minutes.
+
 Before building the apps one by one, the tool installs them together with every
 project module they depend on (`mvn install -pl <apps> -am`), so a new library
 module needs no change to the tool.

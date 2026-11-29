@@ -143,6 +143,10 @@ public class ReleaseNewVersion {
             checkReadyForRelease(PomUtils.computeVersions(currentVersion).releaseVersion);
         }
 
+        // The builds below skip the tests, so run them here, once, before anything is changed:
+        // nothing is built from code whose tests fail.
+        MavenSupport.runTests();
+
         VersionInfo versionInfo;
 
         // -------------------------------------------------------------

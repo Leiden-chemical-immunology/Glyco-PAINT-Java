@@ -83,4 +83,14 @@ class MavenSupportTest {
                            || (found != null && found.getParent().getFileName().toString().equals("bin")),
                    "found: " + found);
     }
+
+    @Test
+    void testCommandRunsTheTestsHeadlessAsOnGitHub() {
+        List<String> cmd = MavenSupport.testCommand();
+        assertEquals("mvn", cmd.get(0));
+        assertTrue(cmd.contains("test"), "no test goal in " + cmd);
+        assertTrue(cmd.contains("-Djava.awt.headless=true"), "not headless: " + cmd);
+        assertFalse(cmd.stream().anyMatch(a -> a.contains("skipTests") || a.contains("maven.test.skip")),
+                "tests skipped in " + cmd);
+    }
 }
