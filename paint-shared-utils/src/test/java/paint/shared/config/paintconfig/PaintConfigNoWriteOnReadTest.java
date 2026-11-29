@@ -11,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static paint.shared.constants.PaintFileNames.PAINT_CONFIGURATION_JSON;
+import static paint.shared.constants.PaintStringConstants.GENERATE_SQUARES;
+import static paint.shared.constants.PaintStringConstants.MIN_TRACKS_TO_CALCULATE;
 
 /**
  * Pins the A4 fix: a configuration <em>read</em> must have no disk side effect.
@@ -36,9 +38,11 @@ class PaintConfigNoWriteOnReadTest {
 
         byte[] before = Files.readAllBytes(configFile);
 
-        // A key that DefaultConfigLoader does not seed -> exercises the fallback path.
-        int v = PaintConfig.getInt("Generate Squares", "Absent Test Key", 4242);
-        assertEquals(4242, v, "an absent key should return the supplied default");
+        // Remove a real key in memory only, so it is absent -> exercises the fallback path.
+        // (A made-up key would be reported by the configuration check.)
+        PaintConfig.instance().removeValue(GENERATE_SQUARES, MIN_TRACKS_TO_CALCULATE, false);
+        int v = PaintConfig.getInt(GENERATE_SQUARES, MIN_TRACKS_TO_CALCULATE, 5);
+        assertEquals(5, v, "an absent key should return the supplied default");
 
         byte[] after = Files.readAllBytes(configFile);
         assertArrayEquals(before, after,

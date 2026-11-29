@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import paint.shared.config.paintconfig.PaintConfig;
+import paint.shared.config.paintconfig.StoredConfig;
 
 import java.nio.file.Path;
 
@@ -25,10 +26,10 @@ class GenerateSquaresConfigDensityRatioTest {
 
     @Test
     @DisplayName("a freshly seeded config exposes 2.0")
-    void seededDefaultIsTwo(@TempDir Path projectDir) {
+    void seededDefaultIsTwo(@TempDir Path projectDir) throws java.io.IOException {
         PaintConfig.reinitialise(projectDir);
         assertEquals(2.0,
-                PaintConfig.getDouble(GENERATE_SQUARES, MIN_REQUIRED_DENSITY_RATIO, -1.0),
+                StoredConfig.read(projectDir, GENERATE_SQUARES, MIN_REQUIRED_DENSITY_RATIO).getAsDouble(),
                 1e-9,
                 "DefaultConfigLoader should seed the density ratio as 2.0");
     }

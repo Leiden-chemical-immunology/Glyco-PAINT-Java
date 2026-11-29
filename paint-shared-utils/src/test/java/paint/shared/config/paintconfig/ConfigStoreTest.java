@@ -38,14 +38,14 @@ class ConfigStoreTest {
 
     @Test
     @DisplayName("a missing config file is created with defaults")
-    void missingConfigIsCreatedWithDefaults(@TempDir Path projectDir) {
+    void missingConfigIsCreatedWithDefaults(@TempDir Path projectDir) throws IOException {
         assertFalse(Files.exists(configIn(projectDir)), "precondition: no config yet");
 
         PaintConfig.reinitialise(projectDir);
 
         assertTrue(Files.exists(configIn(projectDir)), "a config file should have been created");
-        assertEquals(400, PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, -1),
-                "the seeded default should be readable");
+        assertEquals(400, StoredConfig.read(projectDir, GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING).getAsInt(),
+                "the seeded default should be in the file");
     }
 
     @Test
@@ -57,7 +57,7 @@ class ConfigStoreTest {
 
         PaintConfig.reinitialise(projectDir);
 
-        assertEquals(900, PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, -1),
+        assertEquals(900, PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, 400),
                 "the user's value must win over the default");
         assertFalse(Files.exists(backupIn(projectDir)),
                 "a valid config must not be moved aside");
@@ -80,7 +80,7 @@ class ConfigStoreTest {
 
         // And the application is usable again, on defaults.
         assertTrue(Files.exists(configIn(projectDir)), "a fresh config should have been written");
-        assertEquals(400, PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, -1),
+        assertEquals(400, StoredConfig.read(projectDir, GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING).getAsInt(),
                 "defaults should take over after the invalid file is set aside");
     }
 
@@ -95,7 +95,7 @@ class ConfigStoreTest {
 
         assertTrue(Files.exists(backupIn(projectDir)),
                 "an empty config should be moved aside like any other invalid file");
-        assertEquals(400, PaintConfig.getInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, -1),
+        assertEquals(400, StoredConfig.read(projectDir, GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING).getAsInt(),
                 "defaults should take over");
     }
 

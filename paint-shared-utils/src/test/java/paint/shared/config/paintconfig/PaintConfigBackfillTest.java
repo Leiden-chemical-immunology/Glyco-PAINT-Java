@@ -23,11 +23,11 @@ class PaintConfigBackfillTest {
 
     @Test
     @DisplayName("a config file missing a seeded key gets it restored on reload")
-    void backfillRestoresMissingKey(@TempDir Path projectDir) {
+    void backfillRestoresMissingKey(@TempDir Path projectDir) throws java.io.IOException {
         // Start from a complete config.
         PaintConfig.reinitialise(projectDir);
         assertEquals(2.0,
-                PaintConfig.getDouble(GENERATE_SQUARES, MIN_REQUIRED_DENSITY_RATIO, -1.0), 1e-9);
+                PaintConfig.getDouble(GENERATE_SQUARES, MIN_REQUIRED_DENSITY_RATIO, 2.0), 1e-9);
 
         // Simulate an incomplete config file: remove the key and persist to disk.
         PaintConfig.remove(GENERATE_SQUARES, MIN_REQUIRED_DENSITY_RATIO);
@@ -35,7 +35,7 @@ class PaintConfigBackfillTest {
         // Reload from disk -> backfill must restore the missing key to its default.
         PaintConfig.reinitialise(projectDir);
         assertEquals(2.0,
-                PaintConfig.getDouble(GENERATE_SQUARES, MIN_REQUIRED_DENSITY_RATIO, -999.0), 1e-9,
+                StoredConfig.read(projectDir, GENERATE_SQUARES, MIN_REQUIRED_DENSITY_RATIO).getAsDouble(), 1e-9,
                 "backfill should have restored the missing key to its seeded default");
     }
 }
