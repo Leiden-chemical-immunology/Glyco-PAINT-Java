@@ -1,8 +1,8 @@
 # What the tests check
 
 This is a plain-language guide to the automated tests: what each one actually protects, and —
-just as important — what it does not. Around 175 tests run on every build, and on every push via
-GitHub Actions.
+just as important — what it does not. Around 180 tests run on every build, on every push via
+GitHub Actions, and in the release tool before it builds anything.
 
 To run them all:
 
@@ -99,25 +99,64 @@ nonsense.
 
 ## Configuration
 
-`ConfigStoreTest` (4), `PaintConfigBackfillTest`, `PaintConfigNoWriteOnReadTest`,
+`ConfigStoreTest` (6), `PaintConfigBackfillTest`, `PaintConfigNoWriteOnReadTest`,
 `GenerateSquaresConfigDensityRatioTest` (2), `SweepConfigTest` (3)
 
 These pin down how the application behaves when the configuration file is missing, damaged or
 incomplete:
 
 - No configuration file → one is created with sensible defaults, rather than the program failing.
-- A **damaged** file → it is backed up before being replaced, so nothing the user wrote is lost.
+- A **damaged** file is detected *without touching it*, so that an application start or a run can
+  refuse and let the user correct it. Only when a damaged file is loaded anyway is it backed up
+  before being replaced, so nothing the user wrote is lost.
 - An empty file counts as damaged (this used to slip through and cause a confusing failure later).
 - A missing setting → the default is used, and *simply reading* a setting never writes to disk.
   That last one matters: reading a config should not modify it.
 
+These tests check a value that must really be in the file by reading the file itself
+(`StoredConfig`), not through a getter with an impossible default such as `-1`: the check below
+would rightly report such a default.
+
+### The defaults list decides which settings exist
+
+`PaintConfigKeysTest` (4), `PaintConfigNotInUseTest` (6)
+
+The list of defaults in `DefaultConfigLoader` is the one place that says which settings exist.
+It fills in missing settings, and it decides which settings in a file are marked `-not-in-use`.
+So it must be exactly right, and these tests make sure it stays so:
+
+- Every setting the code reads is in the list, every setting in the list is read, and the default
+  the code passes when reading is the same as the one in the list. Add a setting to the code and
+  forget the list, remove a setting and leave it in the list, or change a default in one place
+  only, and the build fails.
+- A setting or section in a file that is not in use is renamed with `-not-in-use`, keeps its value
+  and its place, and is marked only once. The saved experiment selection is never touched. A
+  replaced setting (`Exclude Edge Tracks`) is converted, not marked. A misspelled setting is
+  marked and the real one gets its default.
+
+### Individual settings
+
+`PaintConfigEdgeTrackExclusionTest` (5), `PaintConfigLogLevelTest` (3), `PaintConfigReportOnceTest` (2),
+`ExcludeEdgeTracksTest` (5)
+
+- **Edge Track Exclusion:** the default (`None`), the three values, an invalid value, and the
+  conversion of the old `true`/`false`. `ExcludeEdgeTracksTest` checks on a small hand-made
+  TrackMate model which tracks each of the three modes removes, and the counts at start, at end
+  and full length.
+- **Log Level:** the default (`INFO`), the four values in any case, an invalid value.
+- **An invalid value is reported once per run.** Settings are built once per experiment, so the
+  same mistake used to appear several times in one run. It must appear once, and again at the
+  start of the next run.
+
 ## Checking the user's data before trusting it
 
-`JsonValidatorTest` (5), `FileValidatorTest` (4), `ConditionConsistencyCheckerTest` (5),
+`JsonValidatorTest` (7), `FileValidatorTest` (4), `ConditionConsistencyCheckerTest` (5),
 `ValidationResultTest` (7)
 
 Malformed JSON — a trailing comma, an unclosed brace, an empty file — is caught and reported
-clearly, rather than causing an obscure crash further down the line.
+clearly, rather than causing an obscure crash further down the line. For a typing error, the line
+where reading stopped and its text are given, which is what the "needs correcting" message shows
+the user.
 
 The consistency checker verifies that recordings that claim to be the same experimental condition
 really do agree with one another (same probe, same concentration). If two recordings disagree, the
@@ -161,11 +200,12 @@ sure that when an error is logged with an exception, the stack trace actually re
 
 ## The release tool
 
-`GitUtilsTest` (3), `MavenSupportTest` (1), `FileOpsTest` (4)
+`GitUtilsTest` (3), `MavenSupportTest` (6), `FileOpsTest` (4)
 
 Only the parts of `ReleaseNewVersion` that can go wrong quietly: that a release commits only the
 tracked `pom.xml` files and tags the commit that has the release version; that the build also
-installs every module the released ones depend on; that a release build deletes the superseded
+installs every module the released ones depend on; that the test run the tool starts first really
+runs the tests (headless, as on GitHub, and not skipped); that a release build deletes the superseded
 `-SNAPSHOT` test build of the same version and nothing else; and that a macOS `.app` folder is
 accepted as a build artifact.
 
@@ -177,6 +217,10 @@ Being clear about the gaps is as useful as listing the coverage.
 
 - **The user interface.** No test clicks a button. Everything Swing-related — dialogs, panels, the
   movie player, whether the window re-enables after playback — must still be checked by hand.
+  That includes: the Glyco-PAINT menu items being greyed out while a TrackMate dialog is open and
+  the message when TrackMate is started twice; the "needs correcting" message with Try Again and
+  Cancel; OK being available again after a run; and the configuration file being read again when
+  OK is pressed.
 - **The rest of a TrackMate run.** The TrackMate step itself is covered (see the second gate), but
   loading the ND2 file, the brightfield and overlay images, and the batch over a whole experiment
   are exercised only by running the plugin.
