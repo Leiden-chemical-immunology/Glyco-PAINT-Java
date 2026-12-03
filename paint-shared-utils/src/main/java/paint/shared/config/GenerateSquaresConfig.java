@@ -29,6 +29,7 @@ public class GenerateSquaresConfig {
     private final String  neighbourMode;
     private final boolean tauFittingPlots;
     private final boolean backgroundPlots;
+    private final RecordingConfig recordingConfig;
 
 
     /**
@@ -52,6 +53,7 @@ public class GenerateSquaresConfig {
         this.minRequiredRSquared         = PaintConfig.getDouble( GENERATE_SQUARES, MIN_REQUIRED_R_SQUARED,          0.1);
         this.tauFittingPlots             = PaintConfig.getBoolean(GENERATE_SQUARES, TAU_FITTING_PLOTS,               false);
         this.backgroundPlots             = PaintConfig.getBoolean(GENERATE_SQUARES, BACKGROUND_PLOTS,                false);
+        this.recordingConfig             = new RecordingConfig();
 
         this.gridSize = gridSizeFor(this.numberOfSquaresInRecording);
 
@@ -129,6 +131,16 @@ public class GenerateSquaresConfig {
                     NUMBER_OF_SQUARES_IN_RECORDING, numberOfSquaresInRecording, side, side, side * side);
         }
         return side;
+    }
+
+    /**
+     * The {@code Recording} section, read together with these settings: the image size the
+     * grid is laid over and the recording duration density is computed with.
+     *
+     * @return what a recording is expected to be
+     */
+    public RecordingConfig getRecordingConfig() {
+        return recordingConfig;
     }
 
     /**

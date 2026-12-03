@@ -18,8 +18,7 @@ import java.awt.Color;
 import static paint.shared.constants.PaintStringConstants.GENERATE_SQUARES;
 import static paint.shared.constants.PaintStringConstants.NUMBER_OF_SQUARES_IN_RECORDING;
 
-import static paint.shared.constants.PaintGeometry.NUMBER_PIXELS_HEIGHT;
-import static paint.shared.constants.PaintGeometry.NUMBER_PIXELS_WIDTH;
+import static paint.viewer.ui.panels.SquareGridPanel.DISPLAY_SIZE;
 
 /**
  * Utility class responsible for synchronizing the UI with a newly selected
@@ -86,8 +85,8 @@ public final class RecordingDisplayUpdater {
         } else {
             rightImageLabel.setIcon(new ImageIcon(
                     rightImage.getImage().getScaledInstance(
-                            NUMBER_PIXELS_WIDTH,
-                            NUMBER_PIXELS_HEIGHT,
+                            DISPLAY_SIZE,
+                            DISPLAY_SIZE,
                             java.awt.Image.SCALE_SMOOTH
                     )
             ));

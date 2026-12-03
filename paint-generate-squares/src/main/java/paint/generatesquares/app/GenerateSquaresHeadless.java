@@ -83,6 +83,7 @@ public class GenerateSquaresHeadless {
         project.setExperimentNames(experimentNames);
         GenerateSquaresConfig generateSquaresConfig = new GenerateSquaresConfig();  // Reads the config via PaintConfig
         project.setGenerateSquaresConfig(generateSquaresConfig);
+        PaintLogger.infof("%s.", generateSquaresConfig.getRecordingConfig().assumptions());
 
         if (generateSquaresConfig.isWholeScreen()) {
             PaintLogger.warnf("Grid is 1x1 (whole screen): Min Required Density Ratio set to %s, "

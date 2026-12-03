@@ -13,6 +13,7 @@ import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.csv.CSVRecord;
 import paint.shared.config.paintconfig.PaintConfig;
+import paint.shared.config.RecordingConfig;
 import paint.shared.config.TrackMateConfig;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.objects.ExperimentInfo;
@@ -194,6 +195,7 @@ public class RunTrackMateOnExperiment extends RunTrackMateOnRecording {
                           numberRecordingsToProcess == 1 ? "" : "s",
                           experimentName,
                           projectName);
+        PaintLogger.infof("%s.", new RecordingConfig().assumptions());
         PaintLogger.infof("Edge tracks: %s.", trackMateConfig.getEdgeTrackExclusion().description());
         PaintLogger.infof("Tracking: %s.", trackMateConfig.isDeterministicTracking()
                 ? "deterministic (single thread, reproducible)"

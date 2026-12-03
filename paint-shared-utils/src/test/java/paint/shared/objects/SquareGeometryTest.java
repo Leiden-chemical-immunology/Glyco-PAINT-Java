@@ -4,8 +4,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static paint.shared.constants.PaintGeometry.IMAGE_HEIGHT;
-import static paint.shared.constants.PaintGeometry.IMAGE_WIDTH;
 
 /**
  * Characterization tests for the pure geometry on {@link Square}:
@@ -18,13 +16,17 @@ class SquareGeometryTest {
 
     private static final double EPS = 1e-9;
 
+    /** The image size in µm with the default Recording settings: 512 pixels of 0.1603251 µm. */
+    private static final double IMAGE_WIDTH  = 0.1603251 * 512;
+    private static final double IMAGE_HEIGHT = 0.1603251 * 512;
+
     @Test
     @DisplayName("calculateSquareArea returns (imageWidth * imageHeight) / n")
     void squareAreaFollowsFormula() {
         // Relationship holds for any grid count.
         for (int n : new int[]{1, 4, 100, 400, 441}) {
             assertEquals(IMAGE_WIDTH * IMAGE_HEIGHT / n,
-                    Square.calculateSquareArea(n), EPS,
+                    Square.calculateSquareArea(n, IMAGE_WIDTH, IMAGE_HEIGHT), EPS,
                     "area formula changed for n=" + n);
         }
     }
@@ -34,8 +36,14 @@ class SquareGeometryTest {
     void squareAreasSumToImageArea() {
         int n = 400;
         double totalImageArea = IMAGE_WIDTH * IMAGE_HEIGHT;
-        assertEquals(totalImageArea, Square.calculateSquareArea(n) * n, 1e-6,
+        assertEquals(totalImageArea, Square.calculateSquareArea(n, IMAGE_WIDTH, IMAGE_HEIGHT) * n, 1e-6,
                 "n squares should tile the full image area");
+    }
+
+    @Test
+    @DisplayName("calculateSquareArea follows the image size it is given")
+    void squareAreaFollowsTheImageSize() {
+        assertEquals(40.0 * 30.0 / 400, Square.calculateSquareArea(400, 40.0, 30.0), EPS);
     }
 
     @Test

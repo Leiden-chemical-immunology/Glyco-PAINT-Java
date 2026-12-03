@@ -9,6 +9,7 @@ package paint.viewer.app;
 
 import paint.shared.config.paintconfig.PaintConfig;
 import paint.ui.dialogs.ConfigFileCheck;
+import paint.ui.dialogs.RecordingSettingsCheck;
 import paint.ui.dialogs.ProjectDialog;
 import paint.ui.dialogs.ProjectDialog.DialogMode;
 import paint.shared.utils.PaintLogger;
@@ -51,6 +52,10 @@ public class Viewer {
             PaintLogger.initialise(projectPath, "Viewer");
             PaintConfig.initialise(projectPath);
             PaintConfig.applyLogLevel();
+            // The Recording settings, as soon as the Viewer starts (and again at OK).
+            if (!RecordingSettingsCheck.confirm(null, projectPath)) {
+                return;
+            }
 
             // --- Step 3: Show the project specification dialog ---
             ProjectDialog specificationDialog =

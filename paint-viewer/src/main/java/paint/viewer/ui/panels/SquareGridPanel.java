@@ -20,8 +20,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import static paint.shared.constants.PaintGeometry.NUMBER_PIXELS_HEIGHT;
-import static paint.shared.constants.PaintGeometry.NUMBER_PIXELS_WIDTH;
 
 /**
  * A Swing component that renders a grid of {@link Square} objects and provides
@@ -47,6 +45,12 @@ import static paint.shared.constants.PaintGeometry.NUMBER_PIXELS_WIDTH;
  * {@link #setInteractionEnabled(boolean)} or {@link #setSelectionEnabled(boolean)}.</p>
  */
 public class SquareGridPanel extends JPanel {
+
+    /**
+     * Width and height, in screen pixels, at which a recording image and its square grid are
+     * shown. A display size, not the size of the image: an image of another size is scaled to it.
+     */
+    public static final int DISPLAY_SIZE = 512;
 
     private final int          rows;
     private final int          cols;
@@ -111,7 +115,7 @@ public class SquareGridPanel extends JPanel {
         this.rows = rows;
         this.cols = cols;
 
-        setPreferredSize(new Dimension(NUMBER_PIXELS_WIDTH, NUMBER_PIXELS_HEIGHT));
+        setPreferredSize(new Dimension(DISPLAY_SIZE, DISPLAY_SIZE));
 
         // --- Mouse listener for selection and info popups ---
         addMouseListener(new MouseAdapter() {

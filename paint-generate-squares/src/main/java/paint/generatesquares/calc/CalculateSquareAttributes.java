@@ -8,6 +8,7 @@
 package paint.generatesquares.calc;
 
 import paint.shared.config.GenerateSquaresConfig;
+import paint.shared.config.RecordingConfig;
 import paint.shared.config.paintconfig.PaintConfig;
 import paint.shared.objects.Recording;
 import paint.shared.objects.Square;
@@ -28,9 +29,6 @@ import static paint.shared.utils.CalculateTau.calculateTau;
 import static paint.shared.utils.Miscellaneous.round;
 import static paint.shared.utils.SharedSquareUtils.*;
 
-import static paint.shared.constants.PaintGeometry.IMAGE_HEIGHT;
-import static paint.shared.constants.PaintGeometry.IMAGE_WIDTH;
-import static paint.shared.constants.PaintTiming.RECORDING_DURATION;
 import static paint.shared.constants.PaintStringConstants.*;
 
 public class CalculateSquareAttributes {
@@ -64,7 +62,10 @@ public class CalculateSquareAttributes {
         double                     minRequiredDensityRatio          = generateSquaresConfig.getMinRequiredDensityRatio();
         String                     neighbourMode                    = generateSquaresConfig.getNeighbourMode();
         int                        numberOfSquaresInRecording       = generateSquaresConfig.getNumberOfSquaresInRecording();
-        double                     squareArea                       = calculateSquareArea(numberOfSquaresInRecording);    // Here we look at the single square
+        RecordingConfig            recordingConfig                  = generateSquaresConfig.getRecordingConfig();
+        double                     squareArea                       = calculateSquareArea(numberOfSquaresInRecording,
+                                                                                          recordingConfig.getImageWidthMicrons(),
+                                                                                          recordingConfig.getImageHeightMicrons());    // Here we look at the single square
         double                     concentration                    = recording.getConcentration();
         List<Square>               squaresOfRecording               = recording.getSquaresOfRecording();
         boolean                    showTauFittingPlots              = generateSquaresConfig.isTauFittingPlots();
@@ -106,6 +107,9 @@ public class CalculateSquareAttributes {
         final String  neighbourMode;
         final int     numberOfSquaresInRecording;
         final double  squareArea;
+        final double  imageWidthMicrons;
+        final double  imageHeightMicrons;
+        final double  recordingDuration;
         final double  concentration;
         final boolean showTauFittingPlots;
         final double  numberOfTracksInBackgroundSquare;
@@ -119,7 +123,10 @@ public class CalculateSquareAttributes {
             this.minRequiredDensityRatio          = config.getMinRequiredDensityRatio();
             this.neighbourMode                    = config.getNeighbourMode();
             this.numberOfSquaresInRecording       = config.getNumberOfSquaresInRecording();
-            this.squareArea                       = calculateSquareArea(numberOfSquaresInRecording);
+            this.imageWidthMicrons                = config.getRecordingConfig().getImageWidthMicrons();
+            this.imageHeightMicrons               = config.getRecordingConfig().getImageHeightMicrons();
+            this.recordingDuration                = config.getRecordingConfig().getStandardRecordingDuration();
+            this.squareArea                       = calculateSquareArea(numberOfSquaresInRecording, imageWidthMicrons, imageHeightMicrons);
             this.concentration                    = recording.getConcentration();
             this.showTauFittingPlots              = config.isTauFittingPlots();
             this.numberOfTracksInBackgroundSquare = bgResult.getNumberOfTracksInBackgroundSquare();
@@ -179,8 +186,8 @@ public class CalculateSquareAttributes {
         final int PRECISION_M2 = 4;
         final int PRECISION_H  = 5;
 
-        square.setVariability(round(calculateVariability(table, squareNumber, params.numberOfSquaresInRecording, 10),       PRECISION_M1));
-        square.setDensity(round(calculateDensity(tracksInSquare.size(), params.squareArea, RECORDING_DURATION, params.concentration), PRECISION_H));
+        square.setVariability(round(calculateVariability(table, squareNumber, params.numberOfSquaresInRecording, 10, params.imageWidthMicrons, params.imageHeightMicrons),       PRECISION_M1));
+        square.setDensity(round(calculateDensity(tracksInSquare.size(), params.squareArea, params.recordingDuration, params.concentration), PRECISION_H));
         square.setDensityRatio(round(calculateDensityRatio(tracksInSquare.size(), params.numberOfTracksInBackgroundSquare),           PRECISION_M1));
         square.setDensityRatioOri(round(calculateDensityRatio(tracksInSquare.size(), params.backgroundTracksOri),                     PRECISION_M1));
 
@@ -250,10 +257,13 @@ public class CalculateSquareAttributes {
         int totalTracks = selectedTracks.size();
 
         int    nSelectedSquares = getNumberOfSelectedSquares(recording);
-        double area             = calculateSquareArea(generateSquaresConfig.getNumberOfSquaresInRecording()) * nSelectedSquares;
+        RecordingConfig recordingConfig = generateSquaresConfig.getRecordingConfig();
+        double area             = calculateSquareArea(generateSquaresConfig.getNumberOfSquaresInRecording(),
+                                                      recordingConfig.getImageWidthMicrons(),
+                                                      recordingConfig.getImageHeightMicrons()) * nSelectedSquares;
         double concentration    = recording.getConcentration();
 
-        recording.setDensity(round(calculateDensity(totalTracks, area, RECORDING_DURATION, concentration), 3));
+        recording.setDensity(round(calculateDensity(totalTracks, area, recordingConfig.getStandardRecordingDuration(), concentration), 3));
     }
 
     /**
@@ -275,12 +285,14 @@ public class CalculateSquareAttributes {
     public static double calculateVariability(Table tracks,
             int squareNumber,
             int numberOfSquaresInRecording,
-            int granularity) {
+            int granularity,
+            double imageWidthMicrons,
+            double imageHeightMicrons) {
 
         int[][] matrix    = new int[granularity][granularity];
         int     dimension = GenerateSquaresConfig.gridSizeFor(numberOfSquaresInRecording);
-        double  width     = IMAGE_WIDTH  / dimension;
-        double  height    = IMAGE_HEIGHT / dimension;   // was IMAGE_WIDTH: harmless only while the image is square
+        double  width     = imageWidthMicrons  / dimension;
+        double  height    = imageHeightMicrons / dimension;
 
         // Access the columns once
         DoubleColumn xCol = tracks.doubleColumn(TRACK_X_LOCATION);

@@ -13,7 +13,7 @@ import fiji.plugin.trackmate.FeatureModel;
 import fiji.plugin.trackmate.Model;
 import fiji.plugin.trackmate.TrackMate;
 import fiji.plugin.trackmate.TrackModel;
-import paint.shared.constants.PaintTiming;
+import paint.shared.config.RecordingConfig;
 import paint.shared.objects.Track;
 import paint.shared.utils.PaintLogger;
 import tech.tablesaw.api.IntColumn;
@@ -78,11 +78,15 @@ public final class TrackDataExporter {
         final List<Track> tracks = new ArrayList<>();
         int totalSpots = 0;
 
+        // The frame interval the diffusion coefficient is computed with: the Recording section
+        // of the configuration (0.05 s by default), not the interval stored in the image.
+        final double frameInterval = new RecordingConfig().getFrameInterval();
+
         // ---------------------------------------------------------------------
         // Step 2 – Process each track
         // ---------------------------------------------------------------------
         for (Integer trackId : trackIDs) {
-            TrackAttributes trackAttributes = calculateTrackAttributes(trackModel, trackId, PaintTiming.TIME_INTERVAL);
+            TrackAttributes trackAttributes = calculateTrackAttributes(trackModel, trackId, frameInterval);
 
             Track track = new Track();
             track.setExperimentName(experimentName);

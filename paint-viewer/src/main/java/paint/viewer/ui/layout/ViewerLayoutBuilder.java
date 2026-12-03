@@ -49,8 +49,7 @@ import javax.swing.*;
 import javax.swing.border.Border;
 import java.awt.*;
 
-import static paint.shared.constants.PaintGeometry.NUMBER_PIXELS_HEIGHT;
-import static paint.shared.constants.PaintGeometry.NUMBER_PIXELS_WIDTH;
+import static paint.viewer.ui.panels.SquareGridPanel.DISPLAY_SIZE;
 
 /**
  * Builds the full layout structure for the ViewerFrame. All components required
@@ -217,13 +216,13 @@ public class ViewerLayoutBuilder {
 
     /**
      * Creates a bordered panel that forces a fixed square aspect ratio based on
-     * NUMBER_PIXELS_WIDTH and NUMBER_PIXELS_HEIGHT. Both the grid and right-image
+     * {@code SquareGridPanel.DISPLAY_SIZE}. Both the grid and right-image
      * panels use this container.
      */
     private JPanel createSquareImagePanel(JComponent comp) {
         JPanel panel = new JPanel(new BorderLayout()) {
             public Dimension getPreferredSize() {
-                return new Dimension(NUMBER_PIXELS_WIDTH, NUMBER_PIXELS_HEIGHT);
+                return new Dimension(DISPLAY_SIZE, DISPLAY_SIZE);
             }
 
             public void setBounds(int x, int y, int w, int h) {

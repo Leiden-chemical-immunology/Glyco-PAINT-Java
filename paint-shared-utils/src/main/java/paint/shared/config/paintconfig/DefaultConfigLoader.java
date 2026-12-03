@@ -35,6 +35,16 @@ import static paint.shared.constants.PaintStringConstants.*;
  * never disagree with itself. Debug toggles are not configuration keys; the log level is, as
  * {@code Log Level} in the General section.
  * </p>
+ * <p>
+ * Two exceptions to "every key has a default and is filled in":
+ * </p>
+ * <ul>
+ *   <li><em>Optional keys</em> ({@link #OPTIONAL_KEYS}) are keys of the configuration, so they
+ *       are read and not marked as not in use, but they have no default and are never added.</li>
+ *   <li>Sections that are <em>asked for</em> ({@link #ASKED_SECTIONS}) are not added to a
+ *       file, new or existing, by themselves: they state what is assumed about the data, so the
+ *       user is asked first.</li>
+ * </ul>
  */
 class DefaultConfigLoader {
 
@@ -48,6 +58,18 @@ class DefaultConfigLoader {
     private static final String[] FREE_SECTIONS = {"Experiments", "Single TrackMate Mode"};
 
     /**
+     * Keys without a default: known, so they are not marked as not in use and can be read, but
+     * never added to a file. As {@code {section, key}}.
+     */
+    private static final String[][] OPTIONAL_KEYS = {{RECORDING, OVERRIDE_IMAGE_FILE_TYPE}};
+
+    /**
+     * Sections that are not added, nor completed, without the user agreeing, not even to a new
+     * file. The {@code Recording} section states what a recording is expected to be.
+     */
+    private static final String[] ASKED_SECTIONS = {RECORDING};
+
+    /**
      * The defaults, for looking up only. Never handed out: {@link #loadDefaults} and
      * {@link #backfillMissing} put their own fresh copy into a store, which then changes it.
      */
@@ -57,6 +79,26 @@ class DefaultConfigLoader {
     static boolean isFreeSection(String section) {
         for (String free : FREE_SECTIONS) {
             if (free.equalsIgnoreCase(section)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the key is an optional key: known, but without a default. */
+    static boolean isOptionalKey(String section, String key) {
+        for (String[] optional : OPTIONAL_KEYS) {
+            if (optional[0].equalsIgnoreCase(section) && optional[1].equalsIgnoreCase(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the section is only added or completed when the user agrees. */
+    static boolean isAskedSection(String section) {
+        for (String asked : ASKED_SECTIONS) {
+            if (asked.equalsIgnoreCase(section)) {
                 return true;
             }
         }
@@ -81,13 +123,16 @@ class DefaultConfigLoader {
         return null;
     }
 
-    /** Every key of the configuration, as {@code Section/Key}. */
+    /** Every key of the configuration, the optional keys included, as {@code Section/Key}. */
     static Set<String> knownKeys() {
         Set<String> keys = new TreeSet<>();
         for (Map.Entry<String, JsonElement> section : KNOWN.entrySet()) {
             for (String key : section.getValue().getAsJsonObject().keySet()) {
                 keys.add(section.getKey() + "/" + key);
             }
+        }
+        for (String[] optional : OPTIONAL_KEYS) {
+            keys.add(optional[0] + "/" + optional[1]);
         }
         return keys;
     }
@@ -133,6 +178,17 @@ class DefaultConfigLoader {
         trackMate.addProperty(EDGE_TRACK_EXCLUSION,     EdgeTrackExclusion.NONE.label());
         root.add(TRACKMATE, trackMate);
 
+        // Recording: what a recording is expected to be. The values are those the code had as
+        // fixed constants. Override Image File Type is an optional key, so it is not here.
+        JsonObject recording = new JsonObject();
+        recording.addProperty(STANDARD_NUMBER_OF_FRAMES, 2000);
+        recording.addProperty(FRAME_INTERVAL,            0.05);
+        recording.addProperty(PIXEL_SIZE,                0.1603251);
+        recording.addProperty(IMAGE_WIDTH,               512);
+        recording.addProperty(IMAGE_HEIGHT,              512);
+        recording.addProperty(DEFAULT_IMAGE_FILE_TYPE,   ".nd2");
+        root.add(RECORDING, recording);
+
         // General
         JsonObject general = new JsonObject();
         general.addProperty(LOG_LEVEL, PaintConfig.DEFAULT_LOG_LEVEL);
@@ -141,11 +197,13 @@ class DefaultConfigLoader {
         return root;
     }
 
-    /** Seed a brand-new store with the complete default set. */
+    /** Seed a brand-new store with the default set; sections that are asked for are left out. */
     static void loadDefaults(ConfigStore store) {
         JsonObject root = store.root();
         for (Map.Entry<String, JsonElement> section : buildDefaults().entrySet()) {
-            root.add(section.getKey(), section.getValue());
+            if (!isAskedSection(section.getKey())) {
+                root.add(section.getKey(), section.getValue());
+            }
         }
     }
 
@@ -154,6 +212,9 @@ class DefaultConfigLoader {
      * preserving every existing value. Section and key names are matched
      * case-insensitively, consistent with the store's case-insensitive lookup,
      * so no duplicate-cased keys are ever introduced.
+     * <p>
+     * Sections that are asked for ({@link #isAskedSection}) are left alone: see
+     * {@link #missingKeys} and {@link #addMissingKeys}.
      *
      * @param store the configuration store to complete
      * @return true if anything was added (the caller should then persist)
@@ -165,6 +226,9 @@ class DefaultConfigLoader {
         for (Map.Entry<String, JsonElement> secEntry : buildDefaults().entrySet()) {
             String     sectionName = secEntry.getKey();
             JsonObject defSection  = secEntry.getValue().getAsJsonObject();
+            if (isAskedSection(sectionName)) {
+                continue;
+            }
 
             JsonObject rootSection = findSectionIgnoreCase(root, sectionName);
             if (rootSection == null) {
@@ -180,6 +244,49 @@ class DefaultConfigLoader {
             }
         }
         return changed;
+    }
+
+    /**
+     * The keys of a section that have a default but are missing from the store, in the order
+     * of the defaults list.
+     *
+     * @return key to default; empty if none is missing or the section has no defaults
+     */
+    static Map<String, JsonElement> missingKeys(ConfigStore store, String section) {
+        final Map<String, JsonElement> missing     = new LinkedHashMap<>();
+        final JsonObject               defSection  = findSectionIgnoreCase(KNOWN, section);
+        if (defSection == null) {
+            return missing;
+        }
+        final JsonObject rootSection = findSectionIgnoreCase(store.root(), section);
+        for (Map.Entry<String, JsonElement> keyEntry : defSection.entrySet()) {
+            if (rootSection == null || !hasKeyIgnoreCase(rootSection, keyEntry.getKey())) {
+                missing.put(keyEntry.getKey(), keyEntry.getValue().deepCopy());
+            }
+        }
+        return missing;
+    }
+
+    /**
+     * Adds the keys of a section that are missing from the store, with their defaults; existing
+     * values are kept. For a section that is asked for, once the user has agreed.
+     *
+     * @return true if anything was added (the caller should then persist)
+     */
+    static boolean addMissingKeys(ConfigStore store, String section) {
+        final Map<String, JsonElement> missing = missingKeys(store, section);
+        if (missing.isEmpty()) {
+            return false;
+        }
+        JsonObject rootSection = findSectionIgnoreCase(store.root(), section);
+        if (rootSection == null) {
+            rootSection = new JsonObject();
+            store.root().add(findSectionNameIgnoreCase(KNOWN, section), rootSection);
+        }
+        for (Map.Entry<String, JsonElement> entry : missing.entrySet()) {
+            rootSection.add(entry.getKey(), entry.getValue());
+        }
+        return true;
     }
 
     /** The boolean key that {@code Edge Track Exclusion} replaced. */
@@ -249,7 +356,7 @@ class DefaultConfigLoader {
             final JsonObject          section    = sectionEntry.getValue().getAsJsonObject();
             final Map<String, String> keyRenames = new LinkedHashMap<>();
             for (String key : section.keySet()) {
-                if (!isMarked(key) && defaultFor(sectionName, key) == null) {
+                if (!isMarked(key) && defaultFor(sectionName, key) == null && !isOptionalKey(sectionName, key)) {
                     keyRenames.put(key, key + NOT_IN_USE);
                 }
             }
@@ -310,6 +417,15 @@ class DefaultConfigLoader {
             }
         }
         return null;
+    }
+
+    private static String findSectionNameIgnoreCase(JsonObject root, String name) {
+        for (String k : root.keySet()) {
+            if (k.equalsIgnoreCase(name)) {
+                return k;
+            }
+        }
+        return name;
     }
 
     private static boolean hasKeyIgnoreCase(JsonObject section, String key) {

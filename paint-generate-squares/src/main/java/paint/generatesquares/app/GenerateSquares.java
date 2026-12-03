@@ -9,6 +9,7 @@ package paint.generatesquares.app;
 
 import paint.shared.config.paintconfig.PaintConfig;
 import paint.ui.dialogs.ConfigFileCheck;
+import paint.ui.dialogs.RecordingSettingsCheck;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.objects.Project;
 import paint.shared.utils.*;
@@ -71,6 +72,11 @@ public class GenerateSquares {
                 PaintLogger.initialise(projectPath, "Generate Squares.log");
                 PaintConfig.initialise(projectPath);
                 PaintConfig.applyLogLevel();
+                // The Recording settings, as soon as Generate Squares starts (and again at OK).
+                if (!RecordingSettingsCheck.confirm(null, projectPath)) {
+                    paint.ui.console.PaintConsoleWindow.close();
+                    return;
+                }
 
                 JarInfoLogger.JarInfo info = getJarInfo(GenerateSquares.class);
                 if (info != null) {

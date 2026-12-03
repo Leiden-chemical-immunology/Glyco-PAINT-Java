@@ -33,6 +33,7 @@ public final class PaintStringConstants {
     public static final String CONCENTRATION                               = "Concentration";
     public static final String CONDITION_NUMBER                            = "Condition Number";
     public static final String CONFINEMENT_RATIO                           = "Confinement Ratio";
+    public static final String DEFAULT_IMAGE_FILE_TYPE                     = "Default Image File Type";
     public static final String DENSITY                                     = "Density";
     public static final String DENSITY_RATIO                               = "Density Ratio";
     public static final String DENSITY_RATIO_ORI                           = "Density Ratio Ori";
@@ -44,10 +45,13 @@ public final class PaintStringConstants {
     public static final String EDGE_TRACK_EXCLUSION                        = "Edge Track Exclusion";
     public static final String EXCLUDE                                     = "Exclude";
     public static final String EXPERIMENT_NAME                             = "Experiment Name";
+    public static final String FRAME_INTERVAL                              = "Frame Interval";
     public static final String GAP_CLOSING_MAX_DISTANCE                    = "GAP_CLOSING_MAX_DISTANCE";
     public static final String GENERAL                                     = "General";
     public static final String GENERATE_SQUARES                            = "Generate Squares";
     public static final String IMAGE_EXCLUDED                              = "Image Excluded";
+    public static final String IMAGE_HEIGHT                                = "Image Height";
+    public static final String IMAGE_WIDTH                                 = "Image Width";
     public static final String LABEL_NUMBER                                = "Label Number";
     public static final String LINKING_MAX_DISTANCE                        = "LINKING_MAX_DISTANCE";
     public static final String LOG_LEVEL                                   = "Log Level";
@@ -86,9 +90,12 @@ public final class PaintStringConstants {
     public static final String NUMBER_OF_SQUARES_IN_ROW                    = "Number of Squares in Row";
     public static final String NUMBER_OF_TRACKS                            = "Number of Tracks";
     public static final String NUMBER_OF_TRACKS_IN_BACKGROUND              = "Number of Tracks in Background";
+    public static final String OVERRIDE_IMAGE_FILE_TYPE                    = "Override Image File Type";
+    public static final String PIXEL_SIZE                                  = "Pixel Size";
     public static final String PROBE_NAME                                  = "Probe Name";
     public static final String PROBE_TYPE                                  = "Probe Type";
     public static final String PROCESS_FLAG                                = "Process Flag";
+    public static final String RECORDING                                   = "Recording";
     public static final String R_SQUARED                                   = "R Squared";
     public static final String RADIUS                                      = "RADIUS";
     public static final String RECORDING_NAME                              = "Recording Name";
@@ -99,6 +106,7 @@ public final class PaintStringConstants {
     public static final String SPLITTING_MAX_DISTANCE                      = "SPLITTING_MAX_DISTANCE";
     public static final String SQUARE_MANUALLY_EXCLUDED                    = "Square Manually Excluded";
     public static final String SQUARE_NUMBER                               = "Square Number";
+    public static final String STANDARD_NUMBER_OF_FRAMES                   = "Standard Number of Frames";
     public static final String TARGET_CHANNEL                              = "TARGET_CHANNEL";
     public static final String TAU                                         = "Tau";
     public static final String TAU_FITTING_PLOTS                           = "Tau Fitting plots";

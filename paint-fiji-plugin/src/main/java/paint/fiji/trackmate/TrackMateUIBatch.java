@@ -13,6 +13,7 @@ import org.scijava.plugin.Plugin;
 import paint.generatesquares.app.GenerateSquaresHeadless;
 import paint.shared.config.paintconfig.PaintConfig;
 import paint.ui.dialogs.ConfigFileCheck;
+import paint.ui.dialogs.RecordingSettingsCheck;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.utils.JarInfoLogger;
 import paint.ui.console.PaintConsoleWindow;
@@ -82,8 +83,14 @@ public class TrackMateUIBatch extends RunTrackMateOnProjectSweep implements Comm
         PaintConsoleWindow.createConsoleFor("TrackMate");
         // The logger first, so that what loading the configuration reports reaches the log file.
         PaintLogger.initialise(projectPath, "TrackMateOnProject.log");
-        PaintConfig.initialise(projectPath);
+        // Read again: Fiji keeps the configuration of an earlier start, possibly of another project.
+        PaintConfig.reinitialise(projectPath);
         PaintConfig.applyLogLevel();
+        // The Recording settings, as soon as TrackMate starts (and again when a run starts).
+        if (!RecordingSettingsCheck.confirm(null, projectPath)) {
+            PaintConsoleWindow.close();
+            return;
+        }
         PaintLogger.debugf("TrackMateUIBatch.run - TrackMate plugin started (Interactive).");
 
         PaintRuntime.initialiseFromPrefs();

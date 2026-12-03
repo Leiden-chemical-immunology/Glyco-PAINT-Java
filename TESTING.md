@@ -148,6 +148,32 @@ So it must be exactly right, and these tests make sure it stays so:
   same mistake used to appear several times in one run. It must appear once, and again at the
   start of the next run.
 
+### The Recording section: what a recording is expected to be
+
+`RecordingConfigTest` (15), `RecordingSettingsCheckTest` (8), `GridSizeTest` (4),
+`SquareGeometryTest` (5)
+
+The `Recording` section holds the standard number of frames, the frame interval, the pixel size,
+the image size and the image file type. The calculations use these values; they used to be fixed
+constants in the code. The tests check:
+
+- **With the defaults, nothing changes.** The defaults are exactly the former constants, and the
+  image size in µm and the recording duration come out bit for bit the same. Both regression
+  gates run on projects without the section, on the defaults.
+- **The values are really used.** The square grid follows a different pixel size and image size;
+  the square area follows the image size it is given.
+- **The section is never added without the user agreeing,** not to a new project and not to an
+  older one: it states what is assumed about the data. The question lists exactly the missing
+  settings with the values that would be assumed; Yes writes those and keeps the values already
+  there, No writes nothing and stops. A complete section is not asked about.
+- **Without anyone to ask** (headless, tests), the defaults are used with one warning per run, and
+  they do not reach the file, not even through a later save of another setting.
+- **A value that is not valid refuses the run.** Each one is named (0, negative, not a number, not
+  a whole number, an unknown image file type); Cancel writes nothing; Try Again after correcting
+  the file reads it again and goes on.
+- **`Override Image File Type`** has no default: it is never added, but when the user adds it, it
+  is kept, not marked as not in use, and read.
+
 ## Checking the user's data before trusting it
 
 `JsonValidatorTest` (7), `FileValidatorTest` (4), `ConditionConsistencyCheckerTest` (5),
@@ -192,11 +218,13 @@ tests now guard it explicitly.
 ## Small things that are easy to get wrong
 
 `BooleanUtilsTest` (5), `MiscellaneousTest` (4), `PaintLoggerThrowableTest` (2),
-`ExperimentInfoRowTest` (3)
+`PaintLoggerMultiLineTest` (2), `ExperimentInfoRowTest` (3)
 
 Reading `TRUE`, `true`, ` Yes ` and `1` from a CSV as the same thing. Formatting a duration. Making
 sure that when an error is logged with an exception, the stack trace actually reaches the log file
 — because a swallowed cause is the difference between a five-minute diagnosis and an afternoon.
+A message of several lines is logged as one block, its lines starting under the text of the first
+line rather than at the left margin.
 
 ## The release tool
 
@@ -219,8 +247,9 @@ Being clear about the gaps is as useful as listing the coverage.
   movie player, whether the window re-enables after playback — must still be checked by hand.
   That includes: the Glyco-PAINT menu items being greyed out while a TrackMate dialog is open and
   the message when TrackMate is started twice; the "needs correcting" message with Try Again and
-  Cancel; OK being available again after a run; and the configuration file being read again when
-  OK is pressed.
+  Cancel; OK being available again after a run; the configuration file being read again when
+  OK is pressed; and the Recording questions appearing when an application starts and at OK
+  (what they say and do is tested, with the dialog replaced).
 - **The rest of a TrackMate run.** The TrackMate step itself is covered (see the second gate), but
   loading the ND2 file, the brightfield and overlay images, and the batch over a whole experiment
   are exercised only by running the plugin.

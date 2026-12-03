@@ -9,8 +9,10 @@ package paint.fiji.trackmate;
 
 import org.scijava.command.Command;
 import org.scijava.plugin.Plugin;
+import paint.shared.config.RecordingConfig;
 import paint.shared.config.TrackMateConfig;
 import paint.shared.config.paintconfig.PaintConfig;
+import paint.ui.dialogs.RecordingSettingsCheck;
 import paint.ui.dialogs.ConfigFileCheck;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.io.MainIOInterface;
@@ -88,8 +90,14 @@ public class TrackMateUISingle implements Command {
         paint.ui.console.PaintConsoleWindow.createConsoleFor("TrackMate");
         // The logger first, so that what loading the configuration reports reaches the log file.
         PaintLogger.initialise(projectPath, "TrackMateOnProject.log");
-        PaintConfig.initialise(projectPath);
+        // Read again: Fiji keeps the configuration of an earlier start, possibly of another project.
+        PaintConfig.reinitialise(projectPath);
         PaintConfig.applyLogLevel();
+        // The Recording settings, as soon as TrackMate starts (and again at each Calculate).
+        if (!RecordingSettingsCheck.confirm(null, projectPath)) {
+            paint.ui.console.PaintConsoleWindow.close();
+            return;
+        }
         PaintLogger.debugf("TrackMateUISingle.run - TrackMate plugin started (Interactive).");
 
         PaintRuntime.initialiseFromPrefs();
@@ -257,7 +265,15 @@ public class TrackMateUISingle implements Command {
         }
         PaintConfig.reinitialise(experimentPath.getParent());
         PaintConfig.applyLogLevel();
+        // The Recording settings: a value that is not valid stops the run; a missing section
+        // (older or new project) is only added if the user agrees.
+        if (!RecordingSettingsCheck.confirm(null, experimentPath.getParent())) {
+            throw new IllegalStateException(RecordingConfig.findProblems().isEmpty()
+                    ? RecordingSettingsCheck.DECLINED
+                    : RecordingSettingsCheck.NOT_VALID);
+        }
         final TrackMateConfig trackMateConfig = new TrackMateConfig();
+        PaintLogger.infof("%s.", new RecordingConfig().assumptions());
         PaintLogger.infof("Edge tracks: %s.", trackMateConfig.getEdgeTrackExclusion().description());
         PaintLogger.infof("Tracking: %s.", trackMateConfig.isDeterministicTracking()
                 ? "deterministic (single thread, reproducible)"

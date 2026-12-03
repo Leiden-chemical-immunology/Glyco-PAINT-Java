@@ -11,6 +11,7 @@ import paint.shared.config.paintconfig.PaintConfig;
 import paint.shared.utils.PaintLogger;
 import paint.shared.utils.PaintPrefs;
 import paint.ui.dialogs.ConfigFileCheck;
+import paint.ui.dialogs.RecordingSettingsCheck;
 
 import javax.swing.*;
 
@@ -150,6 +151,11 @@ public class ProjectDialogController {
         }
         PaintConfig.reinitialise(getProjectPath.get());
         PaintConfig.applyLogLevel();
+        // The Recording settings: a value that is not valid stops the run; a missing section
+        // (older or new project) is only added if the user agrees.
+        if (!RecordingSettingsCheck.confirm(dialog, getProjectPath.get())) {
+            return;
+        }
 
         PaintLogger.debugf("ProjectDialogController.handleOK - project path: %s", paths.projectRootText());
         PaintLogger.debugf("ProjectDialogController.handleOK - images  path: %s", paths.imagesRootText());

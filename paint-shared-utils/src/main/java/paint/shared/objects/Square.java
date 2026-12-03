@@ -13,8 +13,6 @@ import tech.tablesaw.api.Table;
 import java.util.ArrayList;
 import java.util.List;
 
-import static paint.shared.constants.PaintGeometry.IMAGE_HEIGHT;
-import static paint.shared.constants.PaintGeometry.IMAGE_WIDTH;
 import static paint.shared.utils.Miscellaneous.initialiseDoublesToNaN;
 import static paint.shared.utils.Miscellaneous.round;
 
@@ -123,11 +121,13 @@ public class Square {
     /**
      * Computes the theoretical square area for a given grid size.
      *
-     * @param n total number of squares in the recording grid
+     * @param n                  total number of squares in the recording grid
+     * @param imageWidthMicrons  image width in µm ({@code RecordingConfig.getImageWidthMicrons()})
+     * @param imageHeightMicrons image height in µm ({@code RecordingConfig.getImageHeightMicrons()})
      * @return the area of a single square in µm²
      */
-    public static double calculateSquareArea(int n) {
-        return IMAGE_WIDTH * IMAGE_HEIGHT / n;
+    public static double calculateSquareArea(int n, double imageWidthMicrons, double imageHeightMicrons) {
+        return imageWidthMicrons * imageHeightMicrons / n;
     }
 
     //=========================================================================

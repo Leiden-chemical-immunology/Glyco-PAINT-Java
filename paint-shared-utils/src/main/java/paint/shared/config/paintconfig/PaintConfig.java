@@ -19,7 +19,9 @@ import paint.shared.validate.JsonValidator;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -145,6 +147,78 @@ public class PaintConfig {
         }
     }
 
+    /**
+     * Logs a warning, once per reading of the file; the counterpart of {@link #reportOnce} for
+     * something that is not an error.
+     *
+     * @param message the complete message
+     */
+    public static void warnOnce(String message) {
+        if (instance().reported.add(message)) {
+            PaintLogger.warnf("%s", message);
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Sections that are asked for, and optional keys
+    // ---------------------------------------------------------------------
+
+    /**
+     * The keys of a section that have a default but are not in the file. For a section that is
+     * not completed without the user agreeing (the {@code Recording} section).
+     *
+     * @param section the section
+     * @return key to default value, in the order of the defaults list; empty if none is missing
+     */
+    public static Map<String, String> missingKeys(String section) {
+        final Map<String, String> missing = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry
+                : DefaultConfigLoader.missingKeys(instance().store, section).entrySet()) {
+            missing.put(entry.getKey(), entry.getValue().getAsString());
+        }
+        return missing;
+    }
+
+    /**
+     * Writes the keys of a section that are not in the file, with their defaults, and saves.
+     * Values already in the file are kept. For a section that is asked for, once the user has
+     * agreed.
+     *
+     * @param section the section
+     */
+    public static void addMissingKeys(String section) {
+        if (DefaultConfigLoader.addMissingKeys(instance().store, section)) {
+            instance().save();
+        }
+    }
+
+    /**
+     * Reads an optional key: a key without a default, which is only in the file when the user
+     * put it there.
+     *
+     * @return the value, or {@code null} if the key is not in the file
+     */
+    public static String getOptionalString(String section, String key) {
+        checkKey(section, key, null);
+        JsonObject sec = instance().getSection(section);
+        if (sec != null) {
+            String real = instance().jsonCase.findKeyIgnoreCase(sec, key);
+            if (real != null && sec.get(real).isJsonPrimitive()) {
+                return sec.getAsJsonPrimitive(real).getAsString();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether a missing value is reported and its default kept in memory. Not for a section
+     * that is asked for: its defaults must not reach the file through a later save, and a
+     * missing value there is reported once for the whole section (see {@code RecordingConfig}).
+     */
+    private static boolean fillsInDefault(String section) {
+        return !DefaultConfigLoader.isAskedSection(section);
+    }
+
     /** The log level applied when {@code Log Level} is missing or not valid. */
     static final String DEFAULT_LOG_LEVEL = "INFO";
 
@@ -238,7 +312,9 @@ public class PaintConfig {
         }
         final JsonElement listed = DefaultConfigLoader.defaultFor(section, key);
         String problem = null;
-        if (listed == null) {
+        if (listed == null && DefaultConfigLoader.isOptionalKey(section, key)) {
+            KEYS_USED.add(section + "/" + key);
+        } else if (listed == null) {
             problem = String.format("'%s' in section '%s' is not a configuration key: "
                                             + "it is not in the defaults list.", key, section);
         } else {
@@ -298,9 +374,11 @@ public class PaintConfig {
                 return sec.getAsJsonPrimitive(real).getAsString();
             }
         }
-        PaintLogger.warnf("No value for '%s' found, default '%s' applied", key, def);
-        // A read must not touch disk (A4): cache the default in memory only.
-        setStringValue(section, key, def, false);
+        if (fillsInDefault(section)) {
+            PaintLogger.warnf("No value for '%s' found, default '%s' applied", key, def);
+            // A read must not touch disk (A4): cache the default in memory only.
+            setStringValue(section, key, def, false);
+        }
         return def;
     }
 
@@ -314,13 +392,18 @@ public class PaintConfig {
                     return sec.getAsJsonPrimitive(real).getAsInt();
                 } catch (Exception ignored) {
                     PaintLogger.warnf("Invalid '%s', default %d applied", real, def);
+                    if (!fillsInDefault(section)) {
+                        return def;
+                    }
                     setIntValue(section, key, def, false);
                 }
             }
         }
-        PaintLogger.warnf("No value for '%s', default %d applied", key, def);
-        // A read must not touch disk (A4): cache the default in memory only.
-        setIntValue(section, key, def, false);
+        if (fillsInDefault(section)) {
+            PaintLogger.warnf("No value for '%s', default %d applied", key, def);
+            // A read must not touch disk (A4): cache the default in memory only.
+            setIntValue(section, key, def, false);
+        }
         return def;
     }
 
@@ -334,13 +417,18 @@ public class PaintConfig {
                     return sec.getAsJsonPrimitive(real).getAsDouble();
                 } catch (Exception ignored) {
                     PaintLogger.warnf("Invalid '%s', default %.2f applied", real, def);
+                    if (!fillsInDefault(section)) {
+                        return def;
+                    }
                     setDoubleValue(section, key, def, false);
                 }
             }
         }
-        PaintLogger.warnf("No value for '%s', default %.2f applied", key, def);
-        // A read must not touch disk (A4): cache the default in memory only.
-        setDoubleValue(section, key, def, false);
+        if (fillsInDefault(section)) {
+            PaintLogger.warnf("No value for '%s', default %.2f applied", key, def);
+            // A read must not touch disk (A4): cache the default in memory only.
+            setDoubleValue(section, key, def, false);
+        }
         return def;
     }
 

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import paint.shared.config.GenerateSquaresConfig;
+import paint.shared.config.RecordingConfig;
 import paint.shared.config.TrackMateConfig;
 import paint.shared.utils.PaintLogger;
 
@@ -40,6 +41,7 @@ class PaintConfigKeysTest {
         // Everything that reads the configuration.
         new TrackMateConfig();
         new GenerateSquaresConfig();
+        new RecordingConfig();
         PaintConfig.applyLogLevel();
         PaintLogger.setLevel("INFO");
 

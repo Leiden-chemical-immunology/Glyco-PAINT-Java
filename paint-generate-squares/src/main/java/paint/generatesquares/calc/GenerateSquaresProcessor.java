@@ -30,8 +30,6 @@ import static paint.shared.io.MainIOInterface.*;
 import static paint.shared.utils.Miscellaneous.formatDuration;
 import static paint.shared.utils.SharedSquareUtils.filterTracksInSquare;
 
-import static paint.shared.constants.PaintGeometry.IMAGE_HEIGHT;
-import static paint.shared.constants.PaintGeometry.IMAGE_WIDTH;
 
 public class GenerateSquaresProcessor {
 
@@ -107,8 +105,8 @@ public class GenerateSquaresProcessor {
         int gridSize                   = generateSquaresConfig.getGridSize();
 
         List<Square> squares      = new ArrayList<>();
-        double       squareWidth  = IMAGE_WIDTH  / gridSize;
-        double       squareHeight = IMAGE_HEIGHT / gridSize;
+        double       squareWidth  = generateSquaresConfig.getRecordingConfig().getImageWidthMicrons()  / gridSize;
+        double       squareHeight = generateSquaresConfig.getRecordingConfig().getImageHeightMicrons() / gridSize;
 
         int squareNumber = 0;
         for (int rowNumber = 0; rowNumber < gridSize; rowNumber++) {
@@ -191,8 +189,8 @@ public class GenerateSquaresProcessor {
         List<Track> allTracks = trackTableToList(tracksOfRecording);
         Map<Integer, List<Track>> tracksBySquare = new HashMap<>();
 
-        double squareWidth  = IMAGE_WIDTH  / gridSize;
-        double squareHeight = IMAGE_HEIGHT / gridSize;
+        double squareWidth  = generateSquaresConfig.getRecordingConfig().getImageWidthMicrons()  / gridSize;
+        double squareHeight = generateSquaresConfig.getRecordingConfig().getImageHeightMicrons() / gridSize;
 
         for (Track track : allTracks) {
             double tx = track.getTrackXLocation();

@@ -12,10 +12,9 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static paint.shared.constants.PaintGeometry.IMAGE_HEIGHT;
-import static paint.shared.constants.PaintGeometry.IMAGE_WIDTH;
 import static paint.shared.constants.PaintStringConstants.GENERATE_SQUARES;
 import static paint.shared.constants.PaintStringConstants.NUMBER_OF_SQUARES_IN_RECORDING;
+import static paint.shared.constants.PaintStringConstants.RECORDING;
 
 /**
  * Pins the geometry of the generated square grid: the right number of squares, in the right
@@ -25,6 +24,10 @@ import static paint.shared.constants.PaintStringConstants.NUMBER_OF_SQUARES_IN_R
  * square by construction and {@code (int) Math.sqrt(n)} is exact. These tests lock that in.
  */
 class GridSizeTest {
+
+    /** The image size in µm with the default Recording settings: 512 pixels of 0.1603251 µm. */
+    private static final double IMAGE_WIDTH  = 0.1603251 * 512;
+    private static final double IMAGE_HEIGHT = 0.1603251 * 512;
 
     private static GenerateSquaresConfig configWith(int numberOfSquares, Path projectDir) {
         PaintConfig.reinitialise(projectDir);
@@ -93,5 +96,25 @@ class GridSizeTest {
         Square last = squares.get(squares.size() - 1);
         assertEquals(IMAGE_WIDTH,  last.getX1(), roundingSlack, "the grid must span the image width");
         assertEquals(IMAGE_HEIGHT, last.getY1(), roundingSlack, "the grid must span the image height");
+    }
+
+    @Test
+    @DisplayName("the grid follows Pixel Size, Image Width and Image Height of the Recording section")
+    void gridFollowsTheRecordingSection(@TempDir Path projectDir) {
+        PaintConfig.reinitialise(projectDir);
+        PaintConfig.setDouble(RECORDING, "Pixel Size",   0.1);
+        PaintConfig.setInt(   RECORDING, "Image Width",  400);
+        PaintConfig.setInt(   RECORDING, "Image Height", 300);
+        PaintConfig.setInt(GENERATE_SQUARES, NUMBER_OF_SQUARES_IN_RECORDING, 100);
+
+        List<Square> squares =
+                GenerateSquaresProcessor.generateSquaresForRecording(aRecording(), new GenerateSquaresConfig());
+
+        Square first = squares.get(0);
+        assertEquals(4.0, first.getX1(), 1e-9, "40 µm wide in 10 columns");
+        assertEquals(3.0, first.getY1(), 1e-9, "30 µm high in 10 rows");
+        Square last = squares.get(squares.size() - 1);
+        assertEquals(40.0, last.getX1(), 1e-9);
+        assertEquals(30.0, last.getY1(), 1e-9);
     }
 }
