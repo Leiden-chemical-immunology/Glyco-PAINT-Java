@@ -41,6 +41,12 @@
             <artifactId>paint-shared-utils</artifactId>
         </dependency>
 
+        <!-- Shared Swing UI: the directory chooser (native Finder dialog on macOS) -->
+        <dependency>
+            <groupId>com.github.jjabakker</groupId>
+            <artifactId>paint-ui-common</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-csv</artifactId>
@@ -50,6 +56,13 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-nop</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- Unit testing (JUnit 5; version managed by parent POM) -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

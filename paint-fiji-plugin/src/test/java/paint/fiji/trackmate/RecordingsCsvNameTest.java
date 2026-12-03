@@ -1,0 +1,53 @@
+package paint.fiji.trackmate;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import paint.shared.config.RecordingConfig;
+import paint.shared.config.paintconfig.PaintConfig;
+import paint.shared.utils.PaintLogger;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static paint.shared.constants.PaintFileNames.EXPERIMENT_INFO_CSV;
+import static paint.shared.constants.PaintFileNames.RECORDINGS_CSV;
+
+/**
+ * Pins that the {@code Recordings.csv} a TrackMate run writes names the recording without the
+ * extension that an older {@code Experiment Info.csv} may give it: all output uses the name without
+ * extension, so old and new projects give the same output. Runs an experiment whose recordings
+ * are all switched off, so TrackMate itself does not run.
+ */
+@DisplayName("Recordings.csv — the recording name without extension")
+class RecordingsCsvNameTest {
+
+    @AfterEach
+    void closeLogger() {
+        PaintLogger.close();
+    }
+
+    @Test
+    @DisplayName("a name with .nd2 in Experiment Info.csv is written without it")
+    void nameWithoutExtension(@TempDir Path projectDir) throws IOException {
+        Path experimentDir = Files.createDirectories(projectDir.resolve("221012"));
+        Files.write(experimentDir.resolve(EXPERIMENT_INFO_CSV), (
+                "Experiment Name,Recording Name,Condition Number,Replicate Number,Probe Name,Probe Type,"
+                        + "Cell Type,Adjuvant,Concentration,Process Flag,Threshold\n"
+                        + "221012,221012-Exp-1-A1-1.nd2,1,1,P,Simple,CHO,No,1,FALSE,5\n").getBytes(StandardCharsets.UTF_8));
+        PaintLogger.initialise(projectDir, "test");
+        PaintConfig.reinitialise(projectDir);
+        RecordingConfig.addMissingSettings();
+
+        RunTrackMateOnExperiment.runTrackMateOnExperiment(experimentDir, projectDir.resolve("images"), null);
+
+        String recordings = new String(Files.readAllBytes(experimentDir.resolve(RECORDINGS_CSV)), StandardCharsets.UTF_8);
+        assertTrue(recordings.contains("221012,221012-Exp-1-A1-1,"), recordings);
+        assertFalse(recordings.contains(".nd2"), recordings);
+    }
+}

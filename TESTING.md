@@ -203,6 +203,25 @@ section, on its file header; the same check runs again on the opened image.
   tested automatically (no ND2 file in the repository); it was checked by hand on the 20 recordings
   of 221012.
 
+### The recording name and its image file
+
+`ExperimentInfoRecordingNameTest` (5), `RecordingFilesTest` (6), `RecordingsCsvNameTest`,
+`ExperimentInfoWriterTest` (3)
+
+Create Experiment used to write the recording name with its `.nd2` extension and leave the
+Experiment Name empty, and the plugin then looked for `….nd2.nd2`: such a file never worked without
+correcting it by hand.
+
+- **What `Experiment Info.csv` states wins.** A name with an extension (`.nd2`, `.tiff`, `.tif`, in
+  any case) is read as exactly that file, also when the Default Image File Type is another, and its
+  brightfield with the same extension. A name without one gets the Default Image File Type. A dot
+  elsewhere in a name, as in `10.5nM`, is not an extension.
+- **All output uses the name without extension** (`Recordings.csv` included), so old and new
+  projects give the same output; and writing `Experiment Info.csv` back (single mode's Save) keeps
+  a name with extension as it was written.
+- **Create Experiment** writes names without extension, fills in the Experiment Name with the
+  folder name, and reads condition and replicate from `.nd2`, `.tiff` and `.tif` names alike.
+
 ## Checking the user's data before trusting it
 
 `JsonValidatorTest` (7), `FileValidatorTest` (4), `ConditionConsistencyCheckerTest` (5),

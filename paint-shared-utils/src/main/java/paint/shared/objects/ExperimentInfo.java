@@ -41,6 +41,8 @@ public class ExperimentInfo {
 
     private String  experimentName;
     private String  recordingName;
+    /** The image file extension the name had in Experiment Info.csv, as written; {@code null} if none. */
+    private String  imageFileExtension;
     private int     conditionNumber;
     private int     replicateNumber;
     private String  probeName;
@@ -74,7 +76,7 @@ public class ExperimentInfo {
     public ExperimentInfo(Map<String, String> row) {
         try {
             this.experimentName  = row.get(EXPERIMENT_NAME);
-            this.recordingName   = row.get(RECORDING_NAME);
+            setRecordingName(row.get(RECORDING_NAME));
             this.conditionNumber = parseInt(row.get(CONDITION_NUMBER));
             this.replicateNumber = parseInt(row.get(REPLICATE_NUMBER));
             this.probeName       = row.get(PROBE_NAME);
@@ -112,6 +114,9 @@ public class ExperimentInfo {
     }
 
     /**
+     * The name of the recording, without an image file extension: the name every output file
+     * uses ({@code Tracks.csv}, {@code Recordings.csv}, {@code Squares.csv}, the tracks file).
+     *
      * @return the unique name of the recording.
      */
     public String getRecordingName() {
@@ -119,10 +124,34 @@ public class ExperimentInfo {
     }
 
     /**
-     * @param recordingName the recording name to set.
+     * The image file extension the recording name had in {@code Experiment Info.csv}, as files
+     * made by Create Experiment used to have. Exactly that file is then read.
+     *
+     * @return {@code .nd2}, {@code .tiff} or {@code .tif} as written (case kept); {@code null} if
+     *         the name had none
+     */
+    public String getImageFileExtension() {
+        return imageFileExtension;
+    }
+
+    /**
+     * @return the recording name as it is written in {@code Experiment Info.csv}: with its
+     *         extension if it had one, so that the file is written back as it was
+     */
+    public String getRecordingNameAsWritten() {
+        return imageFileExtension == null ? recordingName : recordingName + imageFileExtension;
+    }
+
+    /**
+     * Sets the recording name. An image file extension at the end ({@code .nd2}, {@code .tiff},
+     * {@code .tif}, in any case) is taken off and kept apart; a dot elsewhere, as in
+     * {@code 10.5nM}, is part of the name.
+     *
+     * @param recordingName the recording name to set, as written in {@code Experiment Info.csv}
      */
     public void setRecordingName(String recordingName) {
-        this.recordingName = recordingName;
+        this.imageFileExtension = RecordingFileNames.extensionOf(recordingName);
+        this.recordingName      = RecordingFileNames.withoutExtension(recordingName);
     }
 
     /**

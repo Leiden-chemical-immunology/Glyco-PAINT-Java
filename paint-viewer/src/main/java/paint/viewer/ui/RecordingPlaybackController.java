@@ -7,6 +7,8 @@
 
 package paint.viewer.ui;
 
+import paint.shared.config.RecordingConfig;
+import paint.shared.io.RecordingFiles;
 import paint.shared.utils.PaintLogger;
 import paint.shared.utils.PaintPrefs;
 import paint.viewer.model.RecordingEntry;
@@ -91,8 +93,9 @@ public final class RecordingPlaybackController {
         String experimentName = entry.getExperimentName();
         String recordingName  = entry.getRecordingName();
 
-        // Build full ND2/TIFF path
-        Path imagePath = imagesRoot.resolve(experimentName).resolve(recordingName + ".nd2");
+        // The recording file: RecordingFiles decides (the Default Image File Type)
+        Path imagePath = RecordingFiles.recordingFile(imagesRoot.resolve(experimentName), recordingName,
+                                                      new RecordingConfig());
         if (!Files.exists(imagePath)) {
             JOptionPane.showMessageDialog(
                     frame,

@@ -8,6 +8,7 @@
 package createexperiment.app;
 
 import paint.shared.objects.ExperimentInfo;
+import paint.shared.objects.RecordingFileNames;
 
 import java.io.File;
 import java.io.IOException;
@@ -33,7 +34,7 @@ public class ExperimentInfoWriter {
      * <p>
      * Expected filename format:
      * <pre>
-     * [digits]-Exp-[digits]-[uppercase letter][digits]-[digits].nd2
+     * [digits]-Exp-[digits]-[uppercase letter][digits]-[digits].nd2  (or .tiff, .tif)
      * </pre>
      * Groups:
      * <ul>
@@ -42,7 +43,7 @@ public class ExperimentInfoWriter {
      * </ul>
      */
     private static final Pattern FILENAME_PATTERN =
-            Pattern.compile("^\\d+-Exp-(\\d+)-[A-Z]\\d+-(\\d+)\\.nd2$");
+            Pattern.compile("^\\d+-Exp-(\\d+)-[A-Z]\\d+-(\\d+)\\.(?i:nd2|tiff?)$");
 
     /**
      * Writes experiment recording metadata into a CSV file located in the specified experiment directory.
@@ -62,10 +63,16 @@ public class ExperimentInfoWriter {
         // Build ExperimentInfo objects from filenames
         List<ExperimentInfo> infos = new ArrayList<>();
 
+        // The experiment is named after its folder (the images folder it was made from).
+        String experimentName = experimentDirPath.getFileName().toString();
+
         for (File rec : recordings) {
             String name = rec.getName();
             ExperimentInfo info = new ExperimentInfo();
-            info.setRecordingName(name);
+            info.setExperimentName(experimentName);
+            // The name without extension: the extension belongs to the file, and which file types
+            // are read is set in the Recording section of Paint Configuration.json.
+            info.setRecordingName(RecordingFileNames.withoutExtension(name));
 
             // Try to parse condition and replicate from filename
             Matcher m = FILENAME_PATTERN.matcher(name);

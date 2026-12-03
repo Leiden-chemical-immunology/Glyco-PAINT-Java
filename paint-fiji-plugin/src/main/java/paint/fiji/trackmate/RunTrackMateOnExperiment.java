@@ -338,9 +338,11 @@ public class RunTrackMateOnExperiment extends RunTrackMateOnRecording {
                     }
 
                     // Write summary output for this recording
+                    // The recording name without the extension an older Experiment Info.csv may
+                    // give it: all output uses the name without extension.
                     List<String> output = new ArrayList<>();
                     for (String key : experimentInfoParser.getHeaderMap().keySet()) {
-                        output.add(row.get(key));
+                        output.add(RECORDING_NAME.equals(key) ? recordingName : row.get(key));
                     }
                     output.addAll(Arrays.asList(
                             String.valueOf(numberOfSpots),

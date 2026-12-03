@@ -31,6 +31,7 @@ import paint.shared.config.RecordingConfig;
 import paint.shared.config.TrackMateConfig;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.objects.ExperimentInfo;
+import paint.shared.io.RecordingFiles;
 import paint.shared.utils.PaintLogger;
 import paint.shared.validate.RecordingCheck;
 
@@ -91,7 +92,12 @@ public class RunTrackMateOnRecording {
                 return cancelEarly(imp, impBrightfield);
             }
 
-            File nd2File = new File(imagesPath.toFile(), experimentInfoRecord.getRecordingName() + ".nd2");
+            RecordingConfig recordingConfig = new RecordingConfig();
+            File nd2File = RecordingFiles.recordingFile(imagesPath, experimentInfoRecord, recordingConfig).toFile();
+            if (experimentInfoRecord.getImageFileExtension() != null) {
+                PaintLogger.infof("%s: read %s (%s)", experimentInfoRecord.getRecordingName(), nd2File.getName(),
+                                  RecordingFiles.reason(experimentInfoRecord));
+            }
             if (!nd2File.exists()) {
                 if (!isCancelled(Thread.currentThread(), dialog)) {
                     PaintLogger.errorf("Could not open image file: %s", nd2File.getAbsolutePath());
@@ -127,7 +133,7 @@ public class RunTrackMateOnRecording {
             // frames, are given here; a refused recording is not processed.
             List<RecordingCheck.Finding> findings = RecordingCheck.check(
                     RecordingHeaderReader.fromImage(experimentInfoRecord.getRecordingName(), imp),
-                    new RecordingConfig());
+                    recordingConfig);
             for (RecordingCheck.Finding finding : findings) {
                 if (finding.refused()) {
                     PaintLogger.errorf("%s", finding.message());
@@ -160,16 +166,11 @@ public class RunTrackMateOnRecording {
                 return cancelEarly(imp, impBrightfield);
             }
 
-            Path   brightFieldPath = null;
-            String baseName        = experimentInfoRecord.getRecordingName();
-
-            List<String> candidates = Arrays.asList(
-                    baseName + "-BF.nd2",
-                    baseName + "-BF1.nd2",
-                    baseName + "-BF2.nd2");
+            Path       brightFieldPath = null;
+            List<Path> candidates      = RecordingFiles.brightfieldCandidates(imagesPath, experimentInfoRecord,
+                                                                              recordingConfig);
             try {
                 brightFieldPath = candidates.stream()
-                                            .map(imagesPath::resolve)
                                             .filter(Files::exists)
                                             .findFirst()
                                             .orElse(null);

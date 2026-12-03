@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.function.Function;
 
 import paint.shared.config.RecordingConfig;
+import paint.shared.io.RecordingFiles;
 import paint.shared.objects.ExperimentInfo;
 
 import static paint.shared.constants.PaintFileNames.EXPERIMENT_INFO_CSV;
@@ -21,7 +22,7 @@ import static paint.shared.io.MainIOInterface.readExperimentInfo;
 /**
  * Validates that all required experiment and image directories exist, that
  * each recording flagged for processing in an Experiment Info file has a
- * corresponding `.nd2` image file in the expected location, and (when a header
+ * corresponding image file in the expected location ({@link RecordingFiles}), and (when a header
  * reader is given) that each of those recordings matches the assumptions in the
  * {@code Recording} section of the configuration ({@link RecordingCheck}).
  */
@@ -49,7 +50,7 @@ public final class ImageRootValidator {
      *   <li>Confirms the experiment folder under {@code projectRoot} contains
      *       the {@code Experiment Info.csv} file.</li>
      *   <li>Loads the Experiment Info table and verifies that each recording
-     *       with {@code Process Flag = true} has a corresponding `.nd2` image.</li>
+     *       with {@code Process Flag = true} has a corresponding image file.</li>
      * </ul>
      *
      * @param projectRoot     path to the local PAINT project root
@@ -77,7 +78,7 @@ public final class ImageRootValidator {
             Function<Path, RecordingProperties> headerReader) {
 
         ValidationResult result   = new ValidationResult();
-        RecordingConfig  config   = headerReader == null ? null : new RecordingConfig();
+        RecordingConfig  config   = new RecordingConfig();
         int              refused  = 0;
 
         for (String experiment : experimentNames) {
@@ -104,10 +105,11 @@ public final class ImageRootValidator {
                 continue;
             }
 
-            // ── 4. Validate all ProcessFlag=true recordings by checking that an .nd2 file exists in the corresponding image directory
+            // ── 4. Validate all ProcessFlag=true recordings by checking that their image file exists in the
+            //       corresponding image directory (RecordingFiles decides which file that is)
             for (ExperimentInfo experimentInfo : rows) {
                 if (experimentInfo.isProcessFlagSet()) {
-                    Path recordingFile = imageDir.resolve(experimentInfo.getRecordingName() + ".nd2");
+                    Path recordingFile = RecordingFiles.recordingFile(imageDir, experimentInfo, config);
                     if (!Files.exists(recordingFile)) {
                         result.addError("[" + experiment + "] Missing recording file: " + recordingFile);
                     } else if (headerReader != null) {

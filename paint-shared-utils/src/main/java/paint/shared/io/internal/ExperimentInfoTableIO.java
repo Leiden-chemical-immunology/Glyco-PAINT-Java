@@ -58,7 +58,7 @@ public class ExperimentInfoTableIO extends BaseTableIO {
             Row row = table.appendRow();
 
             row.setString(ExperimentInfo.Column.EXPERIMENT_NAME.header,  info.getExperimentName());
-            row.setString(ExperimentInfo.Column.RECORDING_NAME.header,   info.getRecordingName());
+            row.setString(ExperimentInfo.Column.RECORDING_NAME.header,   info.getRecordingNameAsWritten());
             row.setInt(   ExperimentInfo.Column.CONDITION_NUMBER.header, info.getConditionNumber());
             row.setInt(   ExperimentInfo.Column.REPLICATE_NUMBER.header, info.getReplicateNumber());
             row.setString(ExperimentInfo.Column.PROBE_NAME.header,       info.getProbeName());
