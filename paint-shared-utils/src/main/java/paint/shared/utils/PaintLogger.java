@@ -270,7 +270,10 @@ public final class PaintLogger {
         }
 
         String timestamp = LocalDateTime.now().format(TIME_FMT);
-        String formatted = String.format("%s [%-5s] %s", timestamp, level, message);
+        String prefix    = String.format("%s [%-5s] ", timestamp, level);
+        // A message of several lines reads as one block: the following lines start under the
+        // text of the first (as in doc()), not at the left margin under the time.
+        String formatted = prefix + String.join("\n" + " ".repeat(prefix.length()), message.split("\\R"));
 
         if (justPrintedRaw) {
             sinkPrint("\n");
