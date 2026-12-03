@@ -125,7 +125,7 @@ public class CalculateSquareAttributes {
             this.numberOfSquaresInRecording       = config.getNumberOfSquaresInRecording();
             this.imageWidthMicrons                = config.getRecordingConfig().getImageWidthMicrons();
             this.imageHeightMicrons               = config.getRecordingConfig().getImageHeightMicrons();
-            this.recordingDuration                = config.getRecordingConfig().getStandardRecordingDuration();
+            this.recordingDuration                = config.getRecordingConfig().recordingDuration(recording.getNumberOfFrames());
             this.squareArea                       = calculateSquareArea(numberOfSquaresInRecording, imageWidthMicrons, imageHeightMicrons);
             this.concentration                    = recording.getConcentration();
             this.showTauFittingPlots              = config.isTauFittingPlots();
@@ -263,7 +263,7 @@ public class CalculateSquareAttributes {
                                                       recordingConfig.getImageHeightMicrons()) * nSelectedSquares;
         double concentration    = recording.getConcentration();
 
-        recording.setDensity(round(calculateDensity(totalTracks, area, recordingConfig.getStandardRecordingDuration(), concentration), 3));
+        recording.setDensity(round(calculateDensity(totalTracks, area, recordingConfig.recordingDuration(recording.getNumberOfFrames()), concentration), 3));
     }
 
     /**

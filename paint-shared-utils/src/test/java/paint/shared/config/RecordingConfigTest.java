@@ -200,6 +200,53 @@ class RecordingConfigTest {
     }
 
     // -------------------------------------------------------------------------
+    // The recording's own number of frames
+    // -------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("the recording duration uses the recording's own number of frames")
+    void durationUsesTheActualFrames(@TempDir Path projectDir) {
+        PaintConfig.reinitialise(projectDir);
+        RecordingConfig.addMissingSettings();
+        RecordingConfig recording = new RecordingConfig();
+
+        double formerDuration = ((double) FRAMES) * FRAME_INTERVAL;
+        assertEquals(formerDuration, recording.recordingDuration(2000), 0,
+                     "2000 frames: bit for bit the duration used until now");
+        assertEquals(2211 * FRAME_INTERVAL, recording.recordingDuration(2211), 1e-12);
+        assertEquals(71   * FRAME_INTERVAL, recording.recordingDuration(71),   1e-12);
+    }
+
+    @Test
+    @DisplayName("an unknown number of frames (0 or empty) falls back to the standard")
+    void unknownFramesUseTheStandard(@TempDir Path projectDir) {
+        PaintConfig.reinitialise(projectDir);
+        RecordingConfig.addMissingSettings();
+        RecordingConfig recording = new RecordingConfig();
+
+        double standard = ((double) FRAMES) * FRAME_INTERVAL;
+        assertEquals(standard, recording.recordingDuration(0), 0);
+        assertEquals(standard, recording.recordingDuration(Integer.MIN_VALUE), 0,
+                     "an empty cell in Recordings.csv is read as Integer.MIN_VALUE");
+    }
+
+    @Test
+    @DisplayName("a number of frames other than the standard gives a warning; the standard gives none")
+    void frameCountWarnings(@TempDir Path projectDir) {
+        PaintConfig.reinitialise(projectDir);
+        RecordingConfig.addMissingSettings();
+        RecordingConfig recording = new RecordingConfig();
+
+        assertNull(recording.frameCountWarning("221012-Exp-1-A1-1", 2000));
+        assertEquals("230417-Exp-1-A1-1: 2211 frames, expected 2000 (Standard Number of Frames). "
+                             + "Processed; density uses 2211 frames.",
+                     recording.frameCountWarning("230417-Exp-1-A1-1", 2211));
+        assertEquals("221012-Exp-1-A1-1: number of frames unknown. "
+                             + "Density uses 2000 frames (Standard Number of Frames).",
+                     recording.frameCountWarning("221012-Exp-1-A1-1", 0));
+    }
+
+    // -------------------------------------------------------------------------
     // Old projects: a missing or incomplete Recording section
     // -------------------------------------------------------------------------
 

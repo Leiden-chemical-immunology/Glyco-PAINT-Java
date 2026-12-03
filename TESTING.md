@@ -150,8 +150,8 @@ So it must be exactly right, and these tests make sure it stays so:
 
 ### The Recording section: what a recording is expected to be
 
-`RecordingConfigTest` (15), `RecordingSettingsCheckTest` (8), `GridSizeTest` (4),
-`SquareGeometryTest` (5)
+`RecordingConfigTest` (18), `RecordingSettingsCheckTest` (8), `GridSizeTest` (4),
+`SquareGeometryTest` (5), `DensityFramesTest` (2)
 
 The `Recording` section holds the standard number of frames, the frame interval, the pixel size,
 the image size and the image file type. The calculations use these values; they used to be fixed
@@ -173,6 +173,11 @@ constants in the code. The tests check:
   the file reads it again and goes on.
 - **`Override Image File Type`** has no default: it is never added, but when the user adds it, it
   is kept, not marked as not in use, and read.
+- **Density uses the recording's own number of frames** (`Number of Frames` × `Frame Interval`).
+  2000 frames give bit for bit the former duration. A reference recording computed as 2211
+  frames gets densities of 2000/2211 of the 2000-frame values, with one warning; an unknown
+  number of frames falls back to the standard, also with a warning. See
+  `doc/Change Note - Density with Actual Number of Frames.md`.
 
 ## Checking the user's data before trusting it
 

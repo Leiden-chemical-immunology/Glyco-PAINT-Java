@@ -323,8 +323,40 @@ public class RecordingConfig {
      * @return the duration of a recording with the standard number of frames, in s
      */
     public double getStandardRecordingDuration() {
-        final double frames = standardNumberOfFrames;
+        return recordingDuration(standardNumberOfFrames);
+    }
+
+    /**
+     * The duration of a recording, as used for density: its own number of frames × the frame
+     * interval. When the number of frames is not known (0, or empty in {@code Recordings.csv},
+     * which is read as a negative number), the standard number of frames is used.
+     *
+     * @param numberOfFrames the recording's number of frames, from {@code Recordings.csv}
+     * @return the duration in s
+     */
+    public double recordingDuration(int numberOfFrames) {
+        final double frames = numberOfFrames > 0 ? numberOfFrames : standardNumberOfFrames;
         return frames * frameInterval;
+    }
+
+    /**
+     * The warning for a recording whose number of frames is not the standard, or is not known.
+     *
+     * @param recordingName  the recording, for the message
+     * @param numberOfFrames the recording's number of frames; 0 or less if not known
+     * @return the warning, or {@code null} if the recording has the standard number of frames
+     */
+    public String frameCountWarning(String recordingName, int numberOfFrames) {
+        if (numberOfFrames <= 0) {
+            return String.format("%s: number of frames unknown. Density uses %d frames (%s).",
+                                 recordingName, standardNumberOfFrames, STANDARD_NUMBER_OF_FRAMES);
+        }
+        if (numberOfFrames != standardNumberOfFrames) {
+            return String.format("%s: %d frames, expected %d (%s). Processed; density uses %d frames.",
+                                 recordingName, numberOfFrames, standardNumberOfFrames,
+                                 STANDARD_NUMBER_OF_FRAMES, numberOfFrames);
+        }
+        return null;
     }
 
     /** @return the image file type read when there is no override, in lower case */

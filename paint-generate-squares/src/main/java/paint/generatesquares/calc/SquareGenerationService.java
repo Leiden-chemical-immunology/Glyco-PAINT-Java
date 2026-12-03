@@ -51,6 +51,13 @@ public final class SquareGenerationService {
                                            GenerateSquaresConfig config,
                                            Path experimentPath) throws IOException {
 
+        // Density uses the recording's own number of frames; say so when that is not the standard.
+        String frameWarning = config.getRecordingConfig()
+                                    .frameCountWarning(recording.getRecordingName(), recording.getNumberOfFrames());
+        if (frameWarning != null) {
+            PaintLogger.warnf("%s", frameWarning);
+        }
+
         // Create the squares with basic geometric information.
         List<Square> squares = GenerateSquaresProcessor.generateSquaresForRecording(recording, config);
         recording.setSquaresOfRecording(squares);

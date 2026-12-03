@@ -27,6 +27,7 @@ import ij.io.FileSaver;
 import loci.common.DebugTools;
 import paint.fiji.tracks.TrackDataExporter;
 import paint.shared.config.EdgeTrackExclusion;
+import paint.shared.config.RecordingConfig;
 import paint.shared.config.TrackMateConfig;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.objects.ExperimentInfo;
@@ -117,6 +118,14 @@ public class RunTrackMateOnRecording {
                     PaintLogger.errorf("Unsupported format or file not found: %s", nd2File);
                 }
                 return cancelEarly(imp, impBrightfield);
+            }
+
+            // Density will use the recording's own number of frames; say so when that is not
+            // the standard (Generate Squares says it again, as it is often run on its own).
+            String frameWarning = new RecordingConfig().frameCountWarning(
+                    experimentInfoRecord.getRecordingName(), imp.getNFrames());
+            if (frameWarning != null) {
+                PaintLogger.warnf("%s", frameWarning);
             }
 
             long displayStart = System.nanoTime();
