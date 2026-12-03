@@ -25,6 +25,9 @@ Project Root/
 
 - A brightfield image has the name of its recording with `-BF`, `-BF1` or `-BF2` added. Without
   one, the run goes on, with a warning.
+- The brightfield may stay an ND2 file (`250312-Exp-1-A1-1-BF.nd2`) next to TIFF recordings: a
+  TIFF brightfield is used if there is one, otherwise the ND2 one. (Only if the Recording Name in
+  `Experiment Info.csv` itself ends in `.tif`, the brightfield must be a `.tif` as well.)
 - `.tif` and `.tiff` may be mixed.
 
 ## 2. Check each TIFF in Fiji
