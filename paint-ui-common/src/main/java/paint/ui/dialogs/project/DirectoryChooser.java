@@ -18,7 +18,7 @@ import java.io.File;
  *
  * <p>This class is final and cannot be instantiated.</p>
  */
-final class DirectoryChooser {
+public final class DirectoryChooser {
 
     /** Private constructor to prevent instantiation of this utility class. */
     private DirectoryChooser() {
@@ -33,7 +33,7 @@ final class DirectoryChooser {
      * @param initialDir Starting directory, falling back to user home if invalid.
      * @return The selected directory, or {@code null} if no selection was made.
      */
-    static File chooseDirectory(Component parent, String title, String initialDir) {
+    public static File chooseDirectory(Component parent, String title, String initialDir) {
 
         // Determine whether the system is macOS
         boolean isMac = System.getProperty("os.name")

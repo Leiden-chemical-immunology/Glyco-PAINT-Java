@@ -7,6 +7,7 @@
 
 package createexperiment.app;
 
+import paint.ui.dialogs.project.DirectoryChooser;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -90,7 +91,7 @@ public class CreateExperimentUI {
      * - Action Buttons: Buttons for initiating the file processing operation and closing the application.
      * <p>
      * Dialogs:
-     * - Uses JFileChooser dialogs for selecting directories.
+     * - Uses the shared DirectoryChooser for selecting directories (native dialog on macOS).
      * <p>
      * Event Handling:
      * - Handles user interactions via buttons and combo box events (e.g., regex filtering, file refreshing).
@@ -227,27 +228,23 @@ public class CreateExperimentUI {
                     listModel.addElement(f);
         };
 
+        // The shared directory chooser, as in the other applications: the native Finder dialog on
+        // macOS (with its sidebar: favourites, external drives), a Swing chooser elsewhere.
         projectBrowse.addActionListener(e -> {
-            JFileChooser ch = new JFileChooser(projectDir[0]);
-            ch.setDialogTitle("Select Project Directory");
-            ch.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-            ch.setAcceptAllFileFilterUsed(false); // ✅ hides "All files" filter
-            ch.setMultiSelectionEnabled(false);   // ✅ single directory only
-            if (ch.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
-                projectDir[0] = ch.getSelectedFile();
+            File chosen = DirectoryChooser.chooseDirectory(frame, "Select Project Directory",
+                                                           projectDir[0] == null ? null : projectDir[0].getAbsolutePath());
+            if (chosen != null) {
+                projectDir[0] = chosen;
                 projectField.setText(projectDir[0].getAbsolutePath());
                 prefs.put(KEY_PROJECT, projectDir[0].getAbsolutePath());
             }
         });
 
         imagesBrowse.addActionListener(e -> {
-            JFileChooser ch = new JFileChooser(imagesDir[0]);
-            ch.setDialogTitle("Select Images Directory");
-            ch.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-            ch.setAcceptAllFileFilterUsed(false);
-            ch.setMultiSelectionEnabled(false);
-            if (ch.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
-                imagesDir[0] = ch.getSelectedFile();
+            File chosen = DirectoryChooser.chooseDirectory(frame, "Select Images Directory",
+                                                           imagesDir[0] == null ? null : imagesDir[0].getAbsolutePath());
+            if (chosen != null) {
+                imagesDir[0] = chosen;
                 imagesField.setText(imagesDir[0].getAbsolutePath());
                 prefs.put(KEY_IMAGES, imagesDir[0].getAbsolutePath());
                 refresh.run();
