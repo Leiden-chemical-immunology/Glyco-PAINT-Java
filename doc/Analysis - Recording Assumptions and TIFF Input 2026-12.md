@@ -1,6 +1,9 @@
 # Analysis — Recording Assumptions and TIFF Input
 
-Date: 2026-12-02. Status: **proposal — nothing changed in the code yet.**
+Date: 2026-12-02. Status: **implemented** (2026-12-03), in the order of section 6: commits
+`207e08f7` (part 1), `b76133db` (part 2), `a6277be8` (part 3), `8802bdeb` (part 5), `0e69cf9c`
+(part 4). Where the implementation differs from this proposal, see *Implementation notes* at
+the end.
 
 Every statement about this repository below was checked against the code on this date. The ND2
 values in section 2.3 were read from the files with Bio-Formats 8.3.0 (the version the build uses).
@@ -487,4 +490,28 @@ Each step is one themed commit, and the full test suite (including both gates) p
    TIFF requirements), `doc/Features.md`, `TESTING.md`.
 
 Parts 1–3 are useful on their own, for ND2 only; part 4 depends on 3 and 5.
+
+---
+
+## 7. Implementation notes
+
+Where the implementation differs from the proposal above, or the proposal turned out to be
+incomplete:
+
+- **Section 2.3 undercounted 221012.** It lists 11 recordings; the folder holds 20. Check A
+  refuses two of them: `221012-Exp-2-A3-4` (71 frames) and `221012-Exp-4-B4-1` (500 frames). The
+  other experiments were not counted again, so the totals in this note (251 recordings, one
+  refused) are not reliable.
+- **The question is asked for new projects too.** The proposal added the Recording section to a
+  new project without asking; it is now never added without the user agreeing. The question is
+  asked when an application starts and again when a run starts.
+- **A value that is not valid stops the run**, rather than being reported and replaced by the
+  default.
+- **No hook for the question.** The question is a check at application start and run start in
+  `paint-ui-common` (`RecordingSettingsCheck`), as the existing check for a configuration file
+  with a typing error (`ConfigFileCheck`); the result is the same.
+- **The Viewer's 512 × 512 is a display size** (`SquareGridPanel.DISPLAY_SIZE`), not read from
+  Image Width and Image Height: an image of another size is scaled to it.
+- **Check A warnings** are given when the recording is opened, not by the check before the run;
+  that check reports the refusals only.
 

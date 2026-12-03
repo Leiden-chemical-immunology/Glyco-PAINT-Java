@@ -164,4 +164,33 @@ Operation of the Viewer app has been streamlined. The need to remember (undocume
 
 A simple GlycoPaint launcher allows the user to start the Glycol-PAINT apps.
 
- 
+
+
+#### Recording assumptions in the configuration
+
+What a recording is expected to be (number of frames, frame interval, pixel size, image size, file type) is no longer fixed in the code but written in a new Recording section of the Paint Configuration file, and shown at the start of every run. The section is only added after the user has confirmed the values; a value that is not valid stops the run.
+
+
+
+#### Each recording checked before TrackMate runs
+
+Before TrackMate starts, every recording to be processed is compared with the Recording section. A different number of frames or a missing frame interval gives a warning; a recording that is too short, has another image size, pixel size or frame interval, or is not calibrated, stops the run with a message naming it.
+
+
+
+#### Density with the actual number of frames
+
+Density now uses each recording's own number of frames instead of assuming 2000. Recordings of 2000 frames give the same results as before. See *Change Note - Density with Actual Number of Frames*.
+
+
+
+#### TIFF recordings
+
+Recordings can also be TIFF files (`.tif` or `.tiff`), for instance after a flat-field correction, by adding `"Override Image File Type": ".tif"` to the Recording section. The Paint Console says which file is read for each recording.
+
+
+
+#### Create Experiment
+
+Create Experiment now writes the recording names without extension and fills in the Experiment Name, so its Experiment Info file works without corrections. The rows are sorted, TIFF files are listed, and the folder chooser is the same as in the other apps.
+

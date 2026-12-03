@@ -207,12 +207,20 @@ At the core of the Glyco-PAINT pipeline are two directories:
 If your Project Root contains 'Exp A', 'Exp B' and 'Exp C', then your Images Root must contain the same directories:
 
 Each **Experiment directory** in the Images Root should contain for every Recording:
-- A multi-frame recording (typically ~2000 frames).
+- A multi-frame recording (typically ~2000 frames), as an ND2 file (`.nd2`) or, if the project is set up for it, a TIFF (`.tif` or `.tiff`; see *TIFF Recordings*).
 
 - A single-frame brightfield image. 
   
   > [!NOTE] 
-  > **Naming Convention**: The brightfield image must match the recording name with `-BF` appended.
+  > **Naming Convention**: The brightfield image must match the recording name with `-BF`, `-BF1` or `-BF2` appended, e.g. `221012-Exp-1-A1-1-BF1.nd2`.
+
+The recordings are always in a directory with the name of the experiment, also when an experiment has only one or two recordings:
+
+```
+Project Root/221012/Experiment Info.csv
+Images Root/221012/221012-Exp-1-A1-1.nd2
+Images Root/221012/221012-Exp-1-A1-1-BF1.nd2
+```
 
 Images are usually downloaded from **Omero** (using the *Get Omero* app).   Alternatively, they can be copied manually. 
 
@@ -256,6 +264,49 @@ When the file cannot be read, a message names the file and the line where readin
 This check is done when an application starts and each time a run starts. In TrackMate single mode the message appears in the status line of the dialog; press Calculate again after correcting the file.
 
 ![paint-config-json](./Pictures/paint-config-json.png)
+
+
+## Recording Section: What a Recording Is Expected to Be
+
+The calculations assume things about every recording: how many frames it has, how long a frame lasts, how large a pixel is and how many pixels the image has. These assumptions are written in the **Recording** section of the Paint Configuration file:
+
+```json
+"Recording": {
+    "Standard Number of Frames": 2000,
+    "Frame Interval": 0.05,
+    "Pixel Size": 0.1603251,
+    "Image Width": 512,
+    "Image Height": 512,
+    "Default Image File Type": ".nd2"
+}
+```
+
+| Setting | Unit | Meaning | Used for |
+|---|---|---|---|
+| Standard Number of Frames | frames | The length a recording is expected to have | The warning and the minimum (see *Checking the Recordings*); the duration when a recording's own number of frames is not known |
+| Frame Interval | s | The time between two frames | Density (the recording's duration) and the diffusion coefficient |
+| Pixel Size | µm | The size of one pixel on the sample | The size of the image in µm, so the square grid and the area of a square |
+| Image Width, Image Height | pixels | The number of pixels across and down | Idem |
+| Default Image File Type | | The file type of the recordings | Which file is read (see *TIFF Recordings*) |
+
+The values above are those of the Nikon set-up used so far, and those the pipeline always used. At the start of each run, the Paint Console shows them:
+
+```
+Assumed: frame interval 0.05 s, standard 2000 frames, pixel size 0.1603251 µm, 512 × 512 pixels.
+```
+
+**A project without a Recording section**
+
+Unlike other settings, the Recording section is never added without you agreeing, also not to a new project: it states what is assumed about your data. When an application starts, and when a run starts, and the section is missing or incomplete, a message lists the values that would be assumed and asks whether they are correct:
+
+- **Yes** writes them to the Paint Configuration file and continues. You are not asked again.
+- **No** stops: nothing is started. Fill in the Recording section yourself and start again.
+
+Without a screen (for instance in tests), the values are used for that run with a warning, and nothing is written.
+
+**A value that is not valid**
+
+A value that is not valid (0 or less, not a number, a number of frames or pixels that is not a whole number, an image file type other than `.nd2`, `.tiff` or `.tif`) stops the run. The message names each wrong value; correct the file and choose **Try Again**, or **Cancel**.
 
 
 ## System-Wide Settings
@@ -379,7 +430,7 @@ At the bottom of the dialog:
    - Numeric values in numeric columns
    - Valid boolean values (TRUE, 1, Yes, Y and T or FALSE, 0, No, N and F (all case-insensitive))
    - Consistency across replicates
-   In addition, the format of the Paint Configuration is checked.
+   In addition, the format of the Paint Configuration is checked, and every recording to be processed is checked against the Recording section (see *Checking the Recordings* below).
 
 2. **TrackMate Parameter Setup**
    TrackMate parameters are read from the Paint Configuration file at the start of each run. If *Verbose* is enabled, they are displayed in the Paint Console. The Paint Console always shows, for each experiment, how edge tracks are treated (see *Edge Tracks* below) and whether tracking is deterministic.
@@ -424,6 +475,56 @@ Two parameters prevent excessive runtime:
 These values can be adjusted in the Paint Configuration file (in the TrackMate section).
 
 
+
+## Checking the Recordings
+
+Before TrackMate starts, every recording with Process Flag set to TRUE is compared with the Recording section of the Paint Configuration file. Only the header of each file is read, which takes about 0.3 s for an ND2 file.
+
+What the pipeline can correct for gives a **warning**; what it cannot correct for **refuses** the recording:
+
+| Check | Result |
+|---|---|
+| Number of frames other than Standard Number of Frames | Warning; density uses the actual number of frames |
+| Number of frames below 80 % of Standard Number of Frames (below 1600 for 2000) | Refused: too short for a reliable Tau |
+| No frame interval in the file | Warning; Frame Interval is used |
+| Image size other than Image Width × Image Height | Refused: the square grid assumes the full image |
+| Pixel size more than 0.1 % from Pixel Size | Refused: tracks would land in the wrong squares |
+| Frame interval more than 1 % from Frame Interval | Refused: TrackMate uses the file's interval, the diffusion coefficient the configured one |
+| No pixel size in the file (image not calibrated) | Refused |
+
+ND2 files store no frame interval of their own; the time between frames is the average over the time stamps of the frames, which is what Fiji uses as well.
+
+If one or more recordings are refused, **the run does not start**. Every refused recording is listed, with what was found and what was expected, for example:
+
+```
+[221012] 221012-Exp-2-A3-4: 71 frames, minimum 1600 (80 % of Standard Number of Frames 2000). Refused.
+1 recording refused; run stopped. Fix the file, or set Process Flag to false for it in Experiment Info.csv, and start again.
+```
+
+The same check is done again when a recording has been opened, also in single mode. The warnings appear there, in the block of that recording.
+
+## TIFF Recordings
+
+Recordings can also be TIFF files (`.tif` or `.tiff`, the same format), for instance after a flat-field correction in Fiji. To use them, add one line to the Recording section:
+
+```json
+"Default Image File Type": ".nd2",
+"Override Image File Type": ".tif"
+```
+
+`".tif"` and `".tiff"` work the same: either accepts files ending in `.tif` and in `.tiff`.
+
+For each recording, a TIFF is then read if there is one; otherwise the ND2. The brightfield follows the same rule. The Paint Console says which file was read and why:
+
+```
+File1: read File1.tif (Override Image File Type)
+```
+
+If both a TIFF and an ND2 of the same recording are there, the TIFF is read, with a warning naming the ND2 that is ignored. If both `X.tiff` and `X.tif` are there, `X.tiff` is read, with a warning. Without the Override Image File Type, only ND2 files are read, also when a TIFF is there.
+
+A TIFF must be **calibrated**: it must contain the pixel size in µm, and preferably the frame interval. A TIFF saved by Fiji from an opened ND2 file is. A TIFF without a pixel size is refused (see above); check it in Fiji with *Image › Properties*, correct it there and save it again. The TIFF must also hold its frames as time points, not as slices; the check refuses it otherwise, because it then appears to have only one frame.
+
+An Experiment Info file may also name a recording with its extension, e.g. `221012-Exp-1-A1-1.nd2`, as files made by older versions of Create Experiment did. Exactly that file is then read, and the brightfield with the same extension.
 
 ## Edge Tracks
 
@@ -512,7 +613,7 @@ Squares are generated for all recordings in the selected experiments. The workfl
 3. **Calculate background density** for the recording.
 4. **Calculate attributes for each square**:
    - Tau and R² (if sufficient tracks are present).
-   - Density.
+   - Density: the number of tracks per µm², per second of recording, per unit of concentration. The duration of a recording is its own number of frames (from the Recordings file) × Frame Interval. A recording with another number of frames than Standard Number of Frames gives a warning; when the number of frames is not known, Standard Number of Frames is used.
    - Density ratio.
    - Variability.
 5. **Calculate statistical information** across all squares:
@@ -608,7 +709,7 @@ MSD = \frac{1}{n_r \, \text{spots}} \sum_{i=1}^{n_r \, \text{spots}} \left( (x_i
 
 Where:
 - \(n\) = dimensionality (2 in this case) 
-- \(t\) = time interval (0.05 s) 
+- \(t\) = time interval: Frame Interval of the Recording section (0.05 s) 
 
 The **Diffusion Coefficient Ext** compares each spot to the previous one (i-1) instead of the first (0):
 
@@ -734,9 +835,14 @@ This file contains the metadata and instructions required to run the pipeline.
 
 <img src="./Pictures/create-experiment.png" alt="create-experiment" style="zoom:33%;" />
 
-Apply a Regex to select the files of interest. The Recordings will be derived from the name of the 'films'. The Brightfield files are expected to be present, but do not need to be additionally selected. 
+Apply a Regex to select the files of interest; the preset filters list ND2 and TIFF recordings and leave out the brightfield files. The Recordings will be derived from the name of the 'films'. The Brightfield files are expected to be present, but do not need to be additionally selected. 
 
-A skeleton Experiment Info file is created in the specified Project Root in an Experiment that has the name of the directory in which the images are contained.
+A skeleton Experiment Info file is created in the specified Project Root in an Experiment that has the name of the directory in which the images are contained. In it:
+
+- The Experiment Name is the name of that directory.
+- The Recording Name is the file name without its extension (`.nd2`, `.tif` or `.tiff`). Which file type is read is set in the Recording section of the Paint Configuration file.
+- For names such as `221012-Exp-3-A4-2`, the Condition Number (3) and the Replicate Number (2) are filled in. If a letter follows the replicate (`…-A1-1a`), only the Condition Number is filled in. Otherwise both are 0 and need filling in.
+- The rows are sorted by Condition Number, Replicate Number and name; rows whose numbers could not be read come last.
 
 Additional information needs to be provided in the skeleton file. An example of a file is shown below.
 
