@@ -206,7 +206,7 @@ section, on its file header; the same check runs again on the opened image.
 ### The recording name and its image file
 
 `ExperimentInfoRecordingNameTest` (5), `RecordingFilesTest` (6), `RecordingsCsvNameTest`,
-`ExperimentInfoWriterTest` (3)
+`ExperimentInfoWriterTest` (5)
 
 Create Experiment used to write the recording name with its `.nd2` extension and leave the
 Experiment Name empty, and the plugin then looked for `….nd2.nd2`: such a file never worked without
@@ -220,7 +220,9 @@ correcting it by hand.
   projects give the same output; and writing `Experiment Info.csv` back (single mode's Save) keeps
   a name with extension as it was written.
 - **Create Experiment** writes names without extension, fills in the Experiment Name with the
-  folder name, and reads condition and replicate from `.nd2`, `.tiff` and `.tif` names alike.
+  folder name, and reads condition and replicate from `.nd2`, `.tiff` and `.tif` names alike. The
+  rows are sorted by condition, replicate and name (A2-2 before A2-10), with what could not be
+  read at the end; a name with a letter after the replicate (`…-A1-1a`) still gets its condition.
 
 ## Checking the user's data before trusting it
 

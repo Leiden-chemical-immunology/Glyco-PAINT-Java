@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -44,6 +45,25 @@ public class ExperimentInfoWriter {
      */
     private static final Pattern FILENAME_PATTERN =
             Pattern.compile("^\\d+-Exp-(\\d+)-[A-Z]\\d+-(\\d+)\\.(?i:nd2|tiff?)$");
+
+    /**
+     * Only the condition, for a name that does not match {@link #FILENAME_PATTERN} as a whole,
+     * e.g. {@code 230412-Exp-5-A1-1a.nd2}: the condition (5) is read, the replicate is left 0.
+     */
+    private static final Pattern CONDITION_PATTERN = Pattern.compile("^\\d+-Exp-(\\d+)-");
+
+    /**
+     * The order of the rows: by condition, then replicate, then name. A condition or replicate that
+     * could not be read (0) comes after those that could, so such rows stand out at the end.
+     */
+    private static final Comparator<ExperimentInfo> ROW_ORDER =
+            Comparator.comparingInt((ExperimentInfo info) -> sortKey(info.getConditionNumber()))
+                      .thenComparingInt(info -> sortKey(info.getReplicateNumber()))
+                      .thenComparing(ExperimentInfo::getRecordingName);
+
+    private static int sortKey(int number) {
+        return number > 0 ? number : Integer.MAX_VALUE;
+    }
 
     /**
      * Writes experiment recording metadata into a CSV file located in the specified experiment directory.
@@ -76,9 +96,13 @@ public class ExperimentInfoWriter {
 
             // Try to parse condition and replicate from filename
             Matcher m = FILENAME_PATTERN.matcher(name);
+            Matcher c = CONDITION_PATTERN.matcher(name);
             if (m.matches()) {
                 info.setConditionNumber(Integer.parseInt(m.group(1)));
                 info.setReplicateNumber(Integer.parseInt(m.group(2)));
+            } else if (c.find()) {
+                info.setConditionNumber(Integer.parseInt(c.group(1)));
+                info.setReplicateNumber(0);
             } else {
                 info.setConditionNumber(0);
                 info.setReplicateNumber(0);
@@ -95,6 +119,9 @@ public class ExperimentInfoWriter {
 
             infos.add(info);
         }
+
+        // In a predictable order, not the order the disk returns the files in.
+        infos.sort(ROW_ORDER);
 
         // --- Write table
         Path csvFilePath = uniqueFile(experimentDirPath, EXPERIMENT_INFO_CSV);
