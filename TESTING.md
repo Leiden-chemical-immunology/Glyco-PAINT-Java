@@ -205,21 +205,31 @@ section, on its file header; the same check runs again on the opened image.
 
 ### The recording name and its image file
 
-`ExperimentInfoRecordingNameTest` (5), `RecordingFilesTest` (6), `RecordingsCsvNameTest`,
-`ExperimentInfoWriterTest` (5)
+`ExperimentInfoRecordingNameTest` (5), `RecordingFilesTest` (14), `RecordingsCsvNameTest`,
+`ExperimentInfoWriterTest` (5), `CreateExperimentFiltersTest` (2)
 
 Create Experiment used to write the recording name with its `.nd2` extension and leave the
 Experiment Name empty, and the plugin then looked for `….nd2.nd2`: such a file never worked without
 correcting it by hand.
 
 - **What `Experiment Info.csv` states wins.** A name with an extension (`.nd2`, `.tiff`, `.tif`, in
-  any case) is read as exactly that file, also when the Default Image File Type is another, and its
-  brightfield with the same extension. A name without one gets the Default Image File Type. A dot
-  elsewhere in a name, as in `10.5nM`, is not an extension.
+  any case) is read as exactly that file, also with an Override Image File Type and a TIFF there,
+  and its brightfield with the same extension. A dot elsewhere in a name, as in `10.5nM`, is not an
+  extension.
+- **TIFF (part 4), on files in a temporary folder, row by row of the table in the analysis note.**
+  Without `Override Image File Type` only the Default Image File Type is looked at, also when a
+  TIFF is there. With it (`.tiff` or `.tif`, either accepting both), a TIFF is read when there is
+  one, otherwise the `.nd2`. Both `X.tiff` and `X.tif`: `X.tiff`, with a warning naming `X.tif`; a
+  TIFF and an `.nd2`: the TIFF, with a warning naming the `.nd2`. The same for the brightfield
+  (`-BF`, `-BF1`, `-BF2`). Each choice comes with the log line saying which file is read and why.
+  The whole chain was also checked by hand on a real flat-field-corrected TIFF (2000 frames,
+  calibrated), which passes check A.
 - **All output uses the name without extension** (`Recordings.csv` included), so old and new
   projects give the same output; and writing `Experiment Info.csv` back (single mode's Save) keeps
   a name with extension as it was written.
-- **Create Experiment** writes names without extension, fills in the Experiment Name with the
+- **Create Experiment** lists `.nd2`, `.tiff` and `.tif` recordings in its preset filters (the
+  `Exp` preset used to require exactly one digit before `-Exp` and matched no real name), writes
+  names without extension, fills in the Experiment Name with the
   folder name, and reads condition and replicate from `.nd2`, `.tiff` and `.tif` names alike. The
   rows are sorted by condition, replicate and name (A2-2 before A2-10), with what could not be
   read at the end; a name with a letter after the replicate (`…-A1-1a`) still gets its condition.

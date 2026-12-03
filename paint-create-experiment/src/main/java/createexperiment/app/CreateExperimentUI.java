@@ -49,10 +49,11 @@ public class CreateExperimentUI {
     private static final String KEY_IMAGES  = "lastImagesDir";
     private static final String KEY_PROJECT = "lastProjectDir";
 
-    private static final String[] DEFAULT_REGEXES = {
+    /** Preset file filters: all files; recordings named …-Exp-…; any recording but not the brightfield. */
+    static final String[] DEFAULT_REGEXES = {
             "",
-            "^\\d-Exp-\\d+-[A-Z]\\d+-\\d+\\.nd2$",
-            "^(?!.*BF).*\\.nd2$"
+            "^\\d+-Exp-\\d+-[A-Z]\\d+-\\d+\\.(?i:nd2|tiff?)$",
+            "^(?!.*BF).*\\.(?i:nd2|tiff?)$"
     };
 
     /**

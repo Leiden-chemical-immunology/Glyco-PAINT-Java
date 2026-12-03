@@ -109,7 +109,7 @@ public final class ImageRootValidator {
             //       corresponding image directory (RecordingFiles decides which file that is)
             for (ExperimentInfo experimentInfo : rows) {
                 if (experimentInfo.isProcessFlagSet()) {
-                    Path recordingFile = RecordingFiles.recordingFile(imageDir, experimentInfo, config);
+                    Path recordingFile = RecordingFiles.recording(imageDir, experimentInfo, config).file();
                     if (!Files.exists(recordingFile)) {
                         result.addError("[" + experiment + "] Missing recording file: " + recordingFile);
                     } else if (headerReader != null) {

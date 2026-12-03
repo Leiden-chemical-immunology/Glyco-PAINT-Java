@@ -93,9 +93,10 @@ public final class RecordingPlaybackController {
         String experimentName = entry.getExperimentName();
         String recordingName  = entry.getRecordingName();
 
-        // The recording file: RecordingFiles decides (the Default Image File Type)
-        Path imagePath = RecordingFiles.recordingFile(imagesRoot.resolve(experimentName), recordingName,
-                                                      new RecordingConfig());
+        // The recording file: RecordingFiles decides (Override Image File Type if that file is
+        // there, otherwise the Default Image File Type), as TrackMate did
+        Path imagePath = RecordingFiles.recording(imagesRoot.resolve(experimentName), recordingName,
+                                                  new RecordingConfig()).file();
         if (!Files.exists(imagePath)) {
             JOptionPane.showMessageDialog(
                     frame,

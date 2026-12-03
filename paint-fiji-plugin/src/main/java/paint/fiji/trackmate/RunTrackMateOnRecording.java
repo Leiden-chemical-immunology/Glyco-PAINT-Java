@@ -85,33 +85,47 @@ public class RunTrackMateOnRecording {
 
         try {
             // -----------------------------------------------------------------
-            // Step 1 – Load ND2 image
+            // Step 1 – Load the recording (ND2 or TIFF)
             // -----------------------------------------------------------------
-            PaintLogger.raw("                       TrackMate - Image Loading:   ");
             if (isCancelled(Thread.currentThread(), dialog)) {
                 return cancelEarly(imp, impBrightfield);
             }
 
-            RecordingConfig recordingConfig = new RecordingConfig();
-            File nd2File = RecordingFiles.recordingFile(imagesPath, experimentInfoRecord, recordingConfig).toFile();
-            if (experimentInfoRecord.getImageFileExtension() != null) {
-                PaintLogger.infof("%s: read %s (%s)", experimentInfoRecord.getRecordingName(), nd2File.getName(),
-                                  RecordingFiles.reason(experimentInfoRecord));
+            // Which files are read (RecordingFiles decides, as the validator and the Viewer do):
+            // say so, and warn about a file of another type that is ignored.
+            RecordingConfig       recordingConfig   = new RecordingConfig();
+            RecordingFiles.Choice recordingChoice   = RecordingFiles.recording(imagesPath, experimentInfoRecord, recordingConfig);
+            RecordingFiles.Choice brightfieldChoice = RecordingFiles.brightfield(imagesPath, experimentInfoRecord, recordingConfig);
+            // Logged before the "Image Loading" progress line starts, indented as part of this
+            // recording's block, so that the progress line is not broken up.
+            for (RecordingFiles.Choice choice : List.of(recordingChoice, brightfieldChoice)) {
+                if (choice.logLine() != null) {
+                    PaintLogger.infof("      %s", choice.logLine());
+                }
+                for (String warning : choice.warnings()) {
+                    PaintLogger.warnf("      %s", warning);
+                }
             }
-            if (!nd2File.exists()) {
+            if (brightfieldChoice.file() == null) {
+                PaintLogger.warnf("      %s: no brightfield file found (%s-BF, -BF1 or -BF2).",
+                                  experimentInfoRecord.getRecordingName(), experimentInfoRecord.getRecordingName());
+            }
+            File imageFile = recordingChoice.file().toFile();
+            PaintLogger.raw("                       TrackMate - Image Loading:   ");
+            if (!imageFile.exists()) {
                 if (!isCancelled(Thread.currentThread(), dialog)) {
-                    PaintLogger.errorf("Could not open image file: %s", nd2File.getAbsolutePath());
+                    PaintLogger.errorf("Could not open image file: %s", imageFile.getAbsolutePath());
                 }
                 return cancelEarly(imp, impBrightfield);
             }
 
-            // Loading times are logged, to see where the time goes (e.g. an external drive)
+            // Loading times are logged at DEBUG level, to see where the time goes (e.g. an external drive)
             long readStart = System.nanoTime();
             try {
-                imp = IJ.openImage(nd2File.getAbsolutePath());
+                imp = IJ.openImage(imageFile.getAbsolutePath());
             } catch (Exception e) {
                 if (!isCancelled(Thread.currentThread(), dialog)) {
-                    PaintLogger.errorf("Could not load image file: %s", nd2File.getAbsolutePath());
+                    PaintLogger.errorf("Could not load image file: %s", imageFile.getAbsolutePath());
                 }
                 return cancelEarly(imp, impBrightfield);
             }
@@ -122,26 +136,27 @@ public class RunTrackMateOnRecording {
 
             if (imp == null) {
                 if (!isCancelled(Thread.currentThread(), dialog)) {
-                    PaintLogger.errorf("Unsupported format or file not found: %s", nd2File);
+                    PaintLogger.errorf("Unsupported format or file not found: %s", imageFile);
                 }
                 return cancelEarly(imp, impBrightfield);
             }
 
             // Check A on the opened recording: the same check as before the run, on what
             // TrackMate will actually work with. A safety net where that check did not run
-            // (single mode) or the file changed since. Warnings, such as another number of
-            // frames, are given here; a refused recording is not processed.
+            // (single mode) or the file changed since. A refused recording is not processed.
+            // Warnings, such as another number of frames, are given once the "Image Loading"
+            // progress line is complete, so that they do not break it up.
             List<RecordingCheck.Finding> findings = RecordingCheck.check(
                     RecordingHeaderReader.fromImage(experimentInfoRecord.getRecordingName(), imp),
                     recordingConfig);
-            for (RecordingCheck.Finding finding : findings) {
-                if (finding.refused()) {
-                    PaintLogger.errorf("%s", finding.message());
-                } else {
-                    PaintLogger.warnf("%s", finding.message());
-                }
-            }
             if (RecordingCheck.isRefused(findings)) {
+                for (RecordingCheck.Finding finding : findings) {
+                    if (finding.refused()) {
+                        PaintLogger.errorf("      %s", finding.message());
+                    } else {
+                        PaintLogger.warnf("      %s", finding.message());
+                    }
+                }
                 closeImages(imp, impBrightfield);
                 return new TrackMateResults(false);
             }
@@ -166,22 +181,9 @@ public class RunTrackMateOnRecording {
                 return cancelEarly(imp, impBrightfield);
             }
 
-            Path       brightFieldPath = null;
-            List<Path> candidates      = RecordingFiles.brightfieldCandidates(imagesPath, experimentInfoRecord,
-                                                                              recordingConfig);
-            try {
-                brightFieldPath = candidates.stream()
-                                            .filter(Files::exists)
-                                            .findFirst()
-                                            .orElse(null);
-            } catch (Exception e) {
-                PaintLogger.errorf("Could not locate brightfield file: %s", candidates);
-            }
-
-            if (brightFieldPath == null || Files.notExists(brightFieldPath)) {
-                PaintLogger.warnf("      Could not open brightfield file: %s",
-                                  brightFieldPath == null ? "none found" : brightFieldPath.toString());
-            } else {
+            // No brightfield file was reported before the progress line started.
+            Path brightFieldPath = brightfieldChoice.file();
+            if (brightFieldPath != null) {
                 try {
                     impBrightfield = IJ.openImage(brightFieldPath.toString());
                     IJ.run(impBrightfield, "Enhance Contrast", "saturated=0.35");
@@ -191,10 +193,15 @@ public class RunTrackMateOnRecording {
                 }
             }
             long loadEnd = System.nanoTime();
-            PaintLogger.raw(String.format(Locale.US, " (read %.1f s, display %.1f s, brightfield %.1f s) ",
-                                          (displayStart - readStart) / 1e9,
-                                          (brightfieldStart - displayStart) / 1e9,
-                                          (loadEnd - brightfieldStart) / 1e9));
+            // Only at log level DEBUG: to see where the time goes, e.g. a slow external drive.
+            PaintLogger.debugf("      Loading %s: read %.1f s, display %.1f s, brightfield %.1f s",
+                               experimentInfoRecord.getRecordingName(),
+                               (displayStart - readStart) / 1e9,
+                               (brightfieldStart - displayStart) / 1e9,
+                               (loadEnd - brightfieldStart) / 1e9);
+            for (RecordingCheck.Finding finding : findings) {
+                PaintLogger.warnf("      %s", finding.message());
+            }
 
             // -----------------------------------------------------------------
             // Steps 3 and 4 – Configure and execute TrackMate (see track())
