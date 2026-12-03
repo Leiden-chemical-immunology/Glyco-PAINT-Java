@@ -312,13 +312,22 @@ public final class PaintLogger {
     // ───────────────────────────────────────────────────────────────────────────────
 
     /**
+     * Fills in the values. Without values, the text is returned as it is: it is often a message
+     * from elsewhere (a validation message, a file path, an exception message), and a {@code %}
+     * in it must not be read as a format code.
+     */
+    private static String format(String fmt, Object... args) {
+        return args == null || args.length == 0 ? fmt : String.format(fmt, args);
+    }
+
+    /**
      * Logs an INFO message with printf-style formatting.
      *
      * @param fmt  printf-style format string
      * @param args arguments for the format string
      */
     public static void infof(String fmt, Object... args) {
-        log(Level.INFO, String.format(fmt, args));
+        log(Level.INFO, format(fmt, args));
     }
 
     /**
@@ -328,7 +337,7 @@ public final class PaintLogger {
      * @param args arguments for the format string
      */
     public static void debugf(String fmt, Object... args) {
-        log(Level.DEBUG, String.format(fmt, args));
+        log(Level.DEBUG, format(fmt, args));
     }
 
     /**
@@ -338,7 +347,7 @@ public final class PaintLogger {
      * @param args arguments for the format string
      */
     public static void warnf(String fmt, Object... args) {
-        log(Level.WARN, String.format(fmt, args));
+        log(Level.WARN, format(fmt, args));
     }
 
     /**
@@ -348,7 +357,7 @@ public final class PaintLogger {
      * @param args arguments for the format string
      */
     public static void errorf(String fmt, Object... args) {
-        log(Level.ERROR, String.format(fmt, args));
+        log(Level.ERROR, format(fmt, args));
     }
 
     /**

@@ -34,7 +34,7 @@ class PaintLoggerMultiLineTest {
             @Override public void print(String text) { }
         });
 
-        PaintLogger.errorf("The section has a value that is not valid:%nPixel Size is 0.%nNothing is started.");
+        PaintLogger.errorf("The section has a value that is not valid:%n%s%nNothing is started.", "Pixel Size is 0.");
 
         assertEquals(1, logged.size(), "one message");
         String[] lines = logged.get(0).split("\n");
