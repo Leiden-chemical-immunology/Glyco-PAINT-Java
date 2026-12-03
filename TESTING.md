@@ -179,6 +179,30 @@ constants in the code. The tests check:
   number of frames falls back to the standard, also with a warning. See
   `doc/Change Note - Density with Actual Number of Frames.md`.
 
+### Check A: each recording against the Recording section
+
+`RecordingCheckTest` (11), `ImageRootValidatorTest` (4), `RecordingHeaderReaderTest` (4)
+
+Before a TrackMate run starts, every recording to be processed is compared with the `Recording`
+section, on its file header; the same check runs again on the opened image.
+
+- **What can be corrected for gives a warning:** another number of frames (density uses the actual
+  number), no frame interval in the file.
+- **What cannot refuses the recording:** fewer than 80 % of the standard number of frames (1600
+  pass, 1599 do not; the minimum follows the standard), another image size, a pixel size more than
+  0.1 % off or missing, a frame interval more than 1 % off. Every failure is named, not only the
+  first.
+- **Real deviations pass:** the 2024 recalibration (0.160280 µm, −0.03 %) and the recording with a
+  broken time stamp (0.049522 s, −0.96 %).
+- **One refused recording stops the whole run,** with every refusal listed and one line saying what
+  to do; a recording with Process Flag false is not checked; warnings alone do not stop the run; a
+  file whose header cannot be read is refused and the others are still checked.
+- **Reading the properties:** from the header of the calibrated TIFF crop (500 frames, 64 × 64,
+  0.160325 µm, 0.05002 s), and from an opened image, in µm and s, with other units converted and
+  an uncalibrated image giving no pixel size and no frame interval. Reading an ND2 header is not
+  tested automatically (no ND2 file in the repository); it was checked by hand on the 20 recordings
+  of 221012.
+
 ## Checking the user's data before trusting it
 
 `JsonValidatorTest` (7), `FileValidatorTest` (4), `ConditionConsistencyCheckerTest` (5),
@@ -223,13 +247,15 @@ tests now guard it explicitly.
 ## Small things that are easy to get wrong
 
 `BooleanUtilsTest` (5), `MiscellaneousTest` (4), `PaintLoggerThrowableTest` (2),
-`PaintLoggerMultiLineTest` (2), `ExperimentInfoRowTest` (3)
+`PaintLoggerMultiLineTest` (2), `PaintLoggerLiteralTextTest` (2), `ExperimentInfoRowTest` (3)
 
 Reading `TRUE`, `true`, ` Yes ` and `1` from a CSV as the same thing. Formatting a duration. Making
 sure that when an error is logged with an exception, the stack trace actually reaches the log file
 — because a swallowed cause is the difference between a five-minute diagnosis and an afternoon.
 A message of several lines is logged as one block, its lines starting under the text of the first
-line rather than at the left margin.
+line rather than at the left margin. Text logged without values is logged as it is: a `%` in a
+validation message or a file path is not read as a format code (it used to make a refused
+TrackMate run report "Conversion = ')'" instead of the refusals).
 
 ## The release tool
 
@@ -256,8 +282,8 @@ Being clear about the gaps is as useful as listing the coverage.
   OK is pressed; and the Recording questions appearing when an application starts and at OK
   (what they say and do is tested, with the dialog replaced).
 - **The rest of a TrackMate run.** The TrackMate step itself is covered (see the second gate), but
-  loading the ND2 file, the brightfield and overlay images, and the batch over a whole experiment
-  are exercised only by running the plugin.
+  loading the ND2 file, the brightfield and overlay images, the batch over a whole experiment, and
+  check A on the opened image are exercised only by running the plugin.
 - **Omero download, the installers, and the full release build.** Not covered; only the release
   tool's helpers above are.
 - **Neighbour modes.** The override tests use the "Free" mode, where a square's visibility depends

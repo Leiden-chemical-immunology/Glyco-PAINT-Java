@@ -62,9 +62,11 @@ public class RunTrackMateOnProject extends RunTrackMateOnExperiment {
         LocalDateTime start = LocalDateTime.now();           // Timestamp for runtime measurement
 
         // ---------------------------------------------------------------------
-        // Phase 1 – Validate that required images exist
+        // Phase 1 – Validate that required images exist, and that each recording matches the
+        // assumptions of the Recording section (check A, on the file headers)
         // ---------------------------------------------------------------------
-        ValidationResult validateResult = validateImageRoot(projectPath, imagesPath, experimentNames);
+        ValidationResult validateResult = validateImageRoot(projectPath, imagesPath, experimentNames,
+                                                            RecordingHeaderReader::fromFile);
         if (!validateResult.isValid()) {
             for (String err : validateResult.getErrors()) {
                 PaintLogger.errorf(err);

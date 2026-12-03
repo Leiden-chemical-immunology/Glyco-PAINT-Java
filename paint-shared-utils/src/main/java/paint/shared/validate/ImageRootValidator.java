@@ -10,16 +10,20 @@ package paint.shared.validate;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Function;
 
+import paint.shared.config.RecordingConfig;
 import paint.shared.objects.ExperimentInfo;
 
 import static paint.shared.constants.PaintFileNames.EXPERIMENT_INFO_CSV;
 import static paint.shared.io.MainIOInterface.readExperimentInfo;
 
 /**
- * Validates that all required experiment and image directories exist, and that
+ * Validates that all required experiment and image directories exist, that
  * each recording flagged for processing in an Experiment Info file has a
- * corresponding `.nd2` image file in the expected location.
+ * corresponding `.nd2` image file in the expected location, and (when a header
+ * reader is given) that each of those recordings matches the assumptions in the
+ * {@code Recording} section of the configuration ({@link RecordingCheck}).
  */
 public final class ImageRootValidator {
 
@@ -56,8 +60,25 @@ public final class ImageRootValidator {
     public static ValidationResult validateImageRoot(Path projectRoot,
             Path         imagesRoot,
             List<String> experimentNames) {
+        return validateImageRoot(projectRoot, imagesRoot, experimentNames, null);
+    }
 
-        ValidationResult result = new ValidationResult();
+    /**
+     * As {@link #validateImageRoot(Path, Path, List)}, and also checks each recording to be
+     * processed against the {@code Recording} section of the loaded configuration. Only the file
+     * headers are read. Every refused recording is reported, followed by one line saying that the
+     * run is stopped and what to do; warnings are left to the moment the recording is opened.
+     *
+     * @param headerReader reads the properties of a recording file; {@code null} to skip this check
+     */
+    public static ValidationResult validateImageRoot(Path projectRoot,
+            Path         imagesRoot,
+            List<String> experimentNames,
+            Function<Path, RecordingProperties> headerReader) {
+
+        ValidationResult result   = new ValidationResult();
+        RecordingConfig  config   = headerReader == null ? null : new RecordingConfig();
+        int              refused  = 0;
 
         for (String experiment : experimentNames) {
             Path experimentDir = projectRoot.resolve(experiment);
@@ -89,9 +110,24 @@ public final class ImageRootValidator {
                     Path recordingFile = imageDir.resolve(experimentInfo.getRecordingName() + ".nd2");
                     if (!Files.exists(recordingFile)) {
                         result.addError("[" + experiment + "] Missing recording file: " + recordingFile);
+                    } else if (headerReader != null) {
+                        List<String> problems = refusals(experimentInfo.getRecordingName(), recordingFile,
+                                                         headerReader, config);
+                        for (String problem : problems) {
+                            result.addError("[" + experiment + "] " + problem);
+                        }
+                        if (!problems.isEmpty()) {
+                            refused++;
+                        }
                     }
                 }
             }
+        }
+
+        if (refused > 0) {
+            result.addError(String.format("%d recording%s refused; run stopped. Fix the file, or set Process Flag to "
+                                                  + "false for it in %s, and start again.",
+                                          refused, refused == 1 ? "" : "s", EXPERIMENT_INFO_CSV));
         }
 
         // ── 5. Generate the summary report
@@ -102,5 +138,23 @@ public final class ImageRootValidator {
         }
 
         return result;
+    }
+
+    /** The refusals of check A for one recording; a header that cannot be read is one too. */
+    private static List<String> refusals(String recordingName, Path recordingFile,
+                                         Function<Path, RecordingProperties> headerReader,
+                                         RecordingConfig config) {
+        RecordingProperties properties;
+        try {
+            properties = headerReader.apply(recordingFile);
+        } catch (RuntimeException e) {
+            return List.of(String.format("%s: the file cannot be read (%s). Refused.", recordingName, e.getMessage()));
+        }
+        properties = new RecordingProperties(recordingName, properties.numberOfFrames(), properties.width(),
+                                             properties.height(), properties.pixelSize(), properties.frameInterval());
+        return RecordingCheck.check(properties, config).stream()
+                             .filter(RecordingCheck.Finding::refused)
+                             .map(RecordingCheck.Finding::message)
+                             .toList();
     }
 }

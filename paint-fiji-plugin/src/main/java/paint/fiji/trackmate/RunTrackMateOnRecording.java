@@ -32,6 +32,7 @@ import paint.shared.config.TrackMateConfig;
 import paint.ui.dialogs.ProjectDialog;
 import paint.shared.objects.ExperimentInfo;
 import paint.shared.utils.PaintLogger;
+import paint.shared.validate.RecordingCheck;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -120,12 +121,23 @@ public class RunTrackMateOnRecording {
                 return cancelEarly(imp, impBrightfield);
             }
 
-            // Density will use the recording's own number of frames; say so when that is not
-            // the standard (Generate Squares says it again, as it is often run on its own).
-            String frameWarning = new RecordingConfig().frameCountWarning(
-                    experimentInfoRecord.getRecordingName(), imp.getNFrames());
-            if (frameWarning != null) {
-                PaintLogger.warnf("%s", frameWarning);
+            // Check A on the opened recording: the same check as before the run, on what
+            // TrackMate will actually work with. A safety net where that check did not run
+            // (single mode) or the file changed since. Warnings, such as another number of
+            // frames, are given here; a refused recording is not processed.
+            List<RecordingCheck.Finding> findings = RecordingCheck.check(
+                    RecordingHeaderReader.fromImage(experimentInfoRecord.getRecordingName(), imp),
+                    new RecordingConfig());
+            for (RecordingCheck.Finding finding : findings) {
+                if (finding.refused()) {
+                    PaintLogger.errorf("%s", finding.message());
+                } else {
+                    PaintLogger.warnf("%s", finding.message());
+                }
+            }
+            if (RecordingCheck.isRefused(findings)) {
+                closeImages(imp, impBrightfield);
+                return new TrackMateResults(false);
             }
 
             long displayStart = System.nanoTime();
