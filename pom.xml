@@ -414,6 +414,12 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven-surefire-plugin.version}</version>
+                    <configuration>
+                        <!-- All tests run with Dutch regional settings (decimal comma), on every
+                             machine: code that depends on the computer's settings then fails here,
+                             not only on a Dutch Windows machine. See TESTING.md. -->
+                        <argLine>-Duser.language=nl -Duser.country=NL</argLine>
+                    </configuration>
                 </plugin>
 
                 <!-- Enforce Java 21 requirement -->
