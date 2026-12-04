@@ -63,7 +63,9 @@ class PaintLoggerLiteralTextTest {
     void withValuesItIsAPattern() {
         capture();
 
-        PaintLogger.infof("%d recordings, %.1f %%", 3, 12.5);
+        // %s for the number: the test must not depend on the regional settings of the computer
+        // (a Dutch Windows machine writes %.1f of 12.5 as "12,5").
+        PaintLogger.infof("%d recordings, %s %%", 3, "12.5");
 
         assertTrue(logged.get(0).endsWith("3 recordings, 12.5 %"), logged.get(0));
         assertEquals(1, logged.size());

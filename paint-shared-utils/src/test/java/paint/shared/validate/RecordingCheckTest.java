@@ -1,5 +1,6 @@
 package paint.shared.validate;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import paint.shared.validate.RecordingCheck.Finding;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,6 +32,24 @@ import static paint.shared.constants.PaintStringConstants.STANDARD_NUMBER_OF_FRA
 class RecordingCheckTest {
 
     private RecordingConfig config;
+
+    /**
+     * Every test runs with Dutch regional settings, where a decimal number is written with a
+     * comma. The messages must still write numbers with a dot, as in Paint Configuration.json;
+     * they used to follow the computer's settings, which only showed on a Dutch Windows machine.
+     */
+    private Locale originalLocale;
+
+    @BeforeEach
+    void dutchRegionalSettings() {
+        originalLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("nl-NL"));
+    }
+
+    @AfterEach
+    void restoreRegionalSettings() {
+        Locale.setDefault(originalLocale);
+    }
 
     @BeforeEach
     void defaults(@TempDir Path projectDir) {
