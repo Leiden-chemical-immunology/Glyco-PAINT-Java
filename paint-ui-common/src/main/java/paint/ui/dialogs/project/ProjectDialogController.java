@@ -127,6 +127,18 @@ public class ProjectDialogController {
 
     private void handleOk() {
 
+        // A Generate Squares parameter that is not a number stops here, with a message; it used to
+        // be replaced by its default without a word.
+        if (params != null && !params.invalidFields().isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    dialog,
+                    String.join("\n", params.invalidFields()) + "\n\nCorrect the value and press OK again.",
+                    "Invalid value",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
         if (mode == DialogMode.TRACKMATE_BATCH) {
             final String img = paths.imagesRootText().trim();
             if (!new File(img).isDirectory()) {

@@ -7,6 +7,9 @@
 
 package paint.ui.dialogs.project;
 
+import paint.shared.utils.NumberInput;
+import java.util.ArrayList;
+import java.util.List;
 import paint.shared.config.paintconfig.PaintConfig;
 
 import javax.swing.*;
@@ -242,14 +245,49 @@ public class SquaresParamsPanel {
     }
 
     /**
-     * Parses a double from string with fallback to a default on error.
+     * Reads a typed number; a decimal comma works as well as a decimal point. Falls back to the
+     * default only for a value that is not a number, which {@link #invalidFields()} reports before
+     * a run starts.
      */
     private static double parseDouble(String doubleString, double def) {
-        try {
-            return Double.parseDouble(doubleString.trim());
-        } catch (Exception e) {
-            return def;
+        final Double number = NumberInput.parse(doubleString);
+        return number == null ? def : number;
+    }
+
+    /**
+     * The parameter fields whose text is not a number, as messages for the user, e.g.
+     * {@code "Min Required R² is 'abc': not a number."}. Checked when OK is pressed: such a value
+     * used to be replaced by its default without a word.
+     *
+     * @return one message per field that is not a number; empty if all are numbers
+     */
+    public List<String> invalidFields() {
+        final List<String> invalid = new ArrayList<>();
+        check(invalid, "Min Required R²",          minRSqField);
+        check(invalid, MIN_REQUIRED_DENSITY_RATIO, minDensityField);
+        check(invalid, MAX_ALLOWABLE_VARIABILITY,  maxVariabilityField);
+        return invalid;
+    }
+
+    private static void check(List<String> invalid, String name, JTextField field) {
+        if (field != null && NumberInput.parse(field.getText()) == null) {
+            invalid.add(String.format("%s is '%s': not a number.", name, field.getText()));
         }
+    }
+
+    /** For tests. */
+    JTextField minRSqField() {
+        return minRSqField;
+    }
+
+    /** For tests. */
+    JTextField minDensityField() {
+        return minDensityField;
+    }
+
+    /** For tests. */
+    JTextField maxVariabilityField() {
+        return maxVariabilityField;
     }
 
     // ------------------------------------------------------------------------------------
