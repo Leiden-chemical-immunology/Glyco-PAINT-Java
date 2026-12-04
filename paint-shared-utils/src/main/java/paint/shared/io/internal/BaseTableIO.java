@@ -7,6 +7,7 @@
 
 package paint.shared.io.internal;
 
+import paint.shared.utils.NumberInput;
 import paint.shared.utils.TextFiles;
 import paint.shared.io.MainIOInterface;
 import tech.tablesaw.api.ColumnType;
@@ -191,7 +192,7 @@ abstract class BaseTableIO {
                             break;
                         }
                         try {
-                            newRow.setDouble(colName, Double.parseDouble(value));
+                            newRow.setDouble(colName, NumberInput.parseCsvDouble(value));
                         } catch (Exception ex) {
                             throw new IOException("Invalid DOUBLE in '" + colName + "': " + value);
                         }
@@ -330,7 +331,22 @@ abstract class BaseTableIO {
      * @throws IOException if writing fails
      */
     public void writeCsv(Table table, Path target) throws IOException {
-        NumberFormat nf = new DecimalFormat("0.000", DecimalFormatSymbols.getInstance(Locale.US));
+        writeCsv(table, target, ',');
+    }
+
+    /**
+     * As {@link #writeCsv(Table, Path)}, with the given separator between the columns. With a
+     * semicolon, numbers get a decimal comma: the format of Excel with Dutch regional settings, used
+     * only to write such a file back in the format it had.
+     *
+     * @param separator {@code ','} (the applications' own format) or {@code ';'}
+     */
+    public void writeCsv(Table table, Path target, char separator) throws IOException {
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(Locale.US);
+        if (separator == ';') {
+            symbols.setDecimalSeparator(',');
+        }
+        NumberFormat nf = new DecimalFormat("0.000", symbols);
 
         Table export = Table.create(table.name());
         for (Column<?> col : table.columns()) {
@@ -354,7 +370,7 @@ abstract class BaseTableIO {
         Files.createDirectories(target.getParent());
         CsvWriteOptions opts = CsvWriteOptions.builder(target.toFile())
                                               .header(true)
-                                              .separator(',')
+                                              .separator(separator)
                                               .build();
 
         export.write().usingOptions(opts);

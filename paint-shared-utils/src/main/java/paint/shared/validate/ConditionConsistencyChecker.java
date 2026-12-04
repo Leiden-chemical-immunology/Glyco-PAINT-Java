@@ -57,6 +57,7 @@ public final class ConditionConsistencyChecker {
         // Cannot use a standard reading method, because this one covers two different formats
         try (Reader reader = TextFiles.newReader(file.toPath());
              CSVParser  parser = CSVFormat.DEFAULT.builder()
+                     .setDelimiter(TextFiles.separatorOf(file.toPath()))
                      .setHeader()
                      .setSkipHeaderRecord(true)
                      .build()

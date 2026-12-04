@@ -59,6 +59,7 @@ public final class CsvUtils {
 
         try {
             CSVFormat format = CSVFormat.DEFAULT.builder()
+                                                .setDelimiter(TextFiles.separatorOf(filePath))
                                                 .setHeader()
                                                 .setSkipHeaderRecord(true)
                                                 .build();
@@ -125,6 +126,7 @@ public final class CsvUtils {
 
                 try (Reader reader = TextFiles.newReader(inputFile);
                      CSVParser parser = CSVFormat.DEFAULT.builder()
+                                                         .setDelimiter(TextFiles.separatorOf(inputFile))
                                                          .setHeader()
                                                          .setSkipHeaderRecord(true)
                                                          .build()
@@ -218,6 +220,7 @@ public final class CsvUtils {
             Path tempPath = csvPath.resolveSibling(fileName + ".tmp");
 
             CSVFormat readFormat = CSVFormat.DEFAULT.builder()
+                                                    .setDelimiter(TextFiles.separatorOf(csvPath))
                                                     .setHeader()
                                                     .setSkipHeaderRecord(true)
                                                     .build();

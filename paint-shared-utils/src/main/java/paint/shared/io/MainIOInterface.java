@@ -7,6 +7,8 @@
 
 package paint.shared.io;
 
+import paint.shared.utils.TextFiles;
+import java.nio.file.Files;
 import paint.shared.io.internal.ExperimentInfoTableIO;
 import paint.shared.io.internal.RecordingsTableIO;
 import paint.shared.io.internal.SquaresTableIO;
@@ -150,10 +152,17 @@ public final class MainIOInterface {
     }
 
 
+    /**
+     * Writes an {@code Experiment Info.csv}. A file that already exists is written back in the
+     * format it had: semicolons and decimal commas if it was saved that way by Excel with Dutch
+     * regional settings, so that Excel keeps opening it properly; otherwise, and for a new file,
+     * commas and points.
+     */
     public static void writeSpecificExperimentInfoFile(Path file, Table table) {
         ExperimentInfoTableIO experimentInfoTableIO = new ExperimentInfoTableIO();
         try {
-            experimentInfoTableIO.writeCsv(table, file);
+            char separator = Files.exists(file) ? TextFiles.separatorOf(file) : ',';
+            experimentInfoTableIO.writeCsv(table, file, separator);
         } catch (Exception e) {
             PaintLogger.errorf("Failed to write %s : %s", file, friendlyMessage(e));
         }

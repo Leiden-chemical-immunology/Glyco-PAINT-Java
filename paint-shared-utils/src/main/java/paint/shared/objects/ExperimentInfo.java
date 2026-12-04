@@ -7,13 +7,13 @@
 
 package paint.shared.objects;
 
+import paint.shared.utils.NumberInput;
 import tech.tablesaw.api.ColumnType;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static java.lang.Double.parseDouble;
 import static java.lang.Integer.parseInt;
 import static paint.shared.constants.PaintStringConstants.*;
 import static paint.shared.utils.BooleanUtils.isBooleanTrue;
@@ -83,9 +83,9 @@ public class ExperimentInfo {
             this.probeType       = row.get(PROBE_TYPE);
             this.cellType        = row.get(CELL_TYPE);
             this.adjuvant        = row.get(ADJUVANT);
-            this.concentration   = parseDouble(row.get(CONCENTRATION));
+            this.concentration   = NumberInput.parseCsvDouble(row.get(CONCENTRATION));
             this.processFlag     = isBooleanTrue(row.get(PROCESS_FLAG));
-            this.threshold       = parseDouble(row.get(THRESHOLD));
+            this.threshold       = NumberInput.parseCsvDouble(row.get(THRESHOLD));
         }
         catch (Exception e) {
             // Fail fast with context instead of leaving a half-built object that

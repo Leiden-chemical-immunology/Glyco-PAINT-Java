@@ -234,6 +234,28 @@ correcting it by hand.
   rows are sorted by condition, replicate and name (A2-2 before A2-10), with what could not be
   read at the end; a name with a letter after the replicate (`…-A1-1a`) still gets its condition.
 
+## Regional settings: decimal commas and semicolons
+
+`SemicolonCsvTest` (7), `RecordingsCsvFromSemicolonTest`, `NumberInputTest` (2),
+`SquaresParamsPanelInputTest` (2)
+
+**All tests run with Dutch regional settings** (decimal comma), on every machine: the parent POM
+sets it for the test runner. Code that depends on the computer's settings then fails on a Mac and
+on GitHub as well, not only on a Dutch Windows machine, where the check messages once wrote
+`0,2100 µm`.
+
+- **An `Experiment Info.csv` saved by a Dutch Excel** (semicolons between the columns, decimal
+  commas) is read exactly as the same file with commas and points, by the table reader, the
+  validator, the consistency check and the Process Flag count. The separator is taken from the
+  header line, also behind an Excel BOM; a header with both is refused. Writing the file back keeps
+  its format; a comma file or a new file gets commas and points as before. A TrackMate run on such a
+  file writes `Recordings.csv` with commas and points.
+- **Numbers in a CSV**: a decimal comma is read as a point; `NaN` (a Tau that could not be fitted)
+  and `1E-3` are read as before; `1,000.5` is refused.
+- **Numbers typed in the dialog** (Min Required R², Min Required Density Ratio, Max Allowable
+  Variability): `0,5` is read as 0.5. A value that is not a number is reported when OK is pressed;
+  it used to be replaced by its default without a word.
+
 ## Checking the user's data before trusting it
 
 `JsonValidatorTest` (7), `FileValidatorTest` (4), `ConditionConsistencyCheckerTest` (5),

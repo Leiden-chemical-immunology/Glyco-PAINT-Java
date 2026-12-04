@@ -979,16 +979,8 @@ If macOS blocks it outright:
 
 
 
-## CSV format on Windows noy compatible 
+## CSV files from Excel with Dutch regional settings
 
-The default CSV format on Windows is not compatible with the Glyco-PAINT pipeline.
+Excel with Dutch (and several other) regional settings saves a CSV file with semicolons between the columns and a decimal comma in numbers (`0,5`). Glyco-PAINT reads such files as well as its own: the separator is taken from the header line. When single mode saves a changed threshold, the Experiment Info file keeps the format it had. The files Glyco-PAINT writes itself (Tracks, Squares, Recordings) always use commas and decimal points, so that R and the rest of the pipeline read them the same everywhere. Changing the Windows list separator, as was needed before, is no longer necessary.
 
-The following steps are necessary to address this:
-
-- Open the Windows Start menu and select the Control Panel
-- Open the Regional and Language Options
-- Select the Regional options
-- Search for List Separator and type a comma
-- Confirm the chances 
-
-  
+Numbers typed in the Generate Squares parameters of the project dialog may also use a decimal comma. A value that is not a number is reported when OK is pressed.

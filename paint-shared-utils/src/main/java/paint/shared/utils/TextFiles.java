@@ -127,6 +127,32 @@ public final class TextFiles {
      */
     public static CsvReadOptions.Builder csvReadOptions(Path file) throws IOException {
         return CsvReadOptions.builder(newReader(file))
+                             .separator(separatorOf(file))
                              .tableName(file.getFileName().toString());
+    }
+
+    /**
+     * The character between the columns of a CSV file: a comma, as the applications write it, or
+     * a semicolon, as Excel with Dutch (and other) regional settings saves it. Taken from the header
+     * line, whose column names contain neither; the data lines cannot decide it, as a comma there
+     * may be a decimal comma or part of a name (2,3SL).
+     *
+     * @param file the CSV file
+     * @return {@code ','} or {@code ';'}; {@code ','} for a header with neither (a single column)
+     * @throws IOException if the file cannot be read, or its header line has both
+     */
+    public static char separatorOf(Path file) throws IOException {
+        final String header;
+        try (BufferedReader reader = newReader(file)) {
+            final String line = reader.readLine();
+            header = line == null ? "" : line;
+        }
+        final boolean comma     = header.indexOf(',') >= 0;
+        final boolean semicolon = header.indexOf(';') >= 0;
+        if (comma && semicolon) {
+            throw new IOException("The header line of " + file.getFileName()
+                                          + " has both commas and semicolons; it must have one of them between the column names.");
+        }
+        return semicolon ? ';' : ',';
     }
 }

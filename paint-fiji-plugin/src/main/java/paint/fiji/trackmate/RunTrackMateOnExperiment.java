@@ -7,6 +7,8 @@
 
 package paint.fiji.trackmate;
 
+import java.util.Set;
+import paint.shared.utils.NumberInput;
 import paint.shared.utils.TextFiles;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -58,6 +60,11 @@ import static paint.shared.utils.Miscellaneous.formatDuration;
  * </ul>
  */
 public class RunTrackMateOnExperiment extends RunTrackMateOnRecording {
+
+    /** The columns of Experiment Info.csv that hold numbers. */
+    private static final Set<String> NUMERIC_EXPERIMENT_INFO_COLUMNS =
+            Set.of(CONDITION_NUMBER, REPLICATE_NUMBER, CONCENTRATION, THRESHOLD);
+
 
     /**
      * The current verbosity setting.
@@ -208,6 +215,7 @@ public class RunTrackMateOnExperiment extends RunTrackMateOnRecording {
         try (Reader experimentInfoReader = TextFiles.newReader(experimentFilePath);
              CSVParser experimentInfoParser = new CSVParser(experimentInfoReader,
                                                             CSVFormat.DEFAULT.builder()
+                                                                             .setDelimiter(TextFiles.separatorOf(experimentFilePath))
                                                                              .setHeader()
                                                                              .setSkipHeaderRecord(true)
                                                                              .build());
@@ -342,7 +350,11 @@ public class RunTrackMateOnExperiment extends RunTrackMateOnRecording {
                     // give it: all output uses the name without extension.
                     List<String> output = new ArrayList<>();
                     for (String key : experimentInfoParser.getHeaderMap().keySet()) {
-                        output.add(RECORDING_NAME.equals(key) ? recordingName : row.get(key));
+                        // and numbers with a decimal point: Recordings.csv is in the applications'
+                        // own format, also when Experiment Info.csv was saved with decimal commas.
+                        output.add(RECORDING_NAME.equals(key) ? recordingName
+                                           : NUMERIC_EXPERIMENT_INFO_COLUMNS.contains(key) ? NumberInput.toPointDecimal(row.get(key))
+                                           : row.get(key));
                     }
                     output.addAll(Arrays.asList(
                             String.valueOf(numberOfSpots),

@@ -7,6 +7,7 @@
 
 package paint.shared.validate;
 
+import paint.shared.utils.NumberInput;
 import paint.shared.utils.TextFiles;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -68,12 +69,19 @@ public abstract class AbstractFileValidator {
     public ValidationResult validate(File file, boolean checkValues) {
         ValidationResult result = new ValidationResult();
 
-        CSVFormat format = CSVFormat.DEFAULT.builder()
-                .setDelimiter(',')
-                .setHeader()
-                .setSkipHeaderRecord(false)
-                .setIgnoreSurroundingSpaces(true)
-                .build();
+        CSVFormat format;
+        try {
+            // A comma, or a semicolon as Excel with Dutch regional settings saves it
+            format = CSVFormat.DEFAULT.builder()
+                    .setDelimiter(TextFiles.separatorOf(file.toPath()))
+                    .setHeader()
+                    .setSkipHeaderRecord(false)
+                    .setIgnoreSurroundingSpaces(true)
+                    .build();
+        } catch (IOException e) {
+            result.addError("Cannot read " + file.getName() + ": " + e.getMessage());
+            return result;
+        }
 
         try (Reader reader = TextFiles.newReader(file.toPath());
              CSVParser parser = format.parse(reader)) {
@@ -254,7 +262,7 @@ public abstract class AbstractFileValidator {
                     Integer.parseInt(value);
                     break;
                 case "DOUBLE":
-                    Double.parseDouble(value);
+                    NumberInput.parseCsvDouble(value);
                     break;
                 case "BOOLEAN":
                     String v = value.trim().toLowerCase();
